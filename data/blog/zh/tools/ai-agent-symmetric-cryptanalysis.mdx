@@ -1,0 +1,339 @@
+---
+title: 'AI Agent 把对称密码分析推进到了哪一步？回看 2025–2026 年的公开结果'
+date: '2026-12-13'
+tags: ['ai-agent', 'research', 'cryptanalysis', 'cryptography', 'verification']
+summary: '从 GPT-4o 编写搜索程序，到 Claude 提出 ARADI 的分析路线、Gemini 参与求解 Keccak 挑战，我们沿着论文、公告和仓库追踪研究者与 Agent 的分工，并重算了 8 组公开样本。'
+locale: zh
+translationKey: tools-ai-agent-symmetric-cryptanalysis
+---
+
+<TOCInline fromHeading={1} toHeading={2} toc={props.toc} />
+
+---
+
+2026 年 12 月 4 日，Keccak 设计团队在[竞赛公告][contest-news]里宣布了一个有意思的决定：给一份 AI Agent 参与求解的答案发奖，同时让这道题继续开放。
+
+答案是一条 398 比特的消息。我们照着提交者给出的参数算了一遍，确实得到了题目指定的 80 比特输出。争议出在另一个地方：题目要求执行三轮运算，提交者用的也恰好是三轮，但这三轮在原算法里根本不存在。
+
+这个例子很适合用来回看过去两年。2025 年的论文里，研究者还在逐条纠正大模型写出的密码分析程序。到 2026 年，已经有团队把一个多年未解的公开问题交给 Agent，拿回了别人可以独立检查的答案。**模型开始参与决定下一步该试什么，研究者则要判断，算出来的结果究竟回答了哪个问题。**
+
+我们选取了分组密码、流密码、认证加密和密码杂凑函数上的代表性工作，按论文、公告或竞赛提交的时间，追踪三个问题：**模型最先提出了什么？人又往前走了哪一步？第三方能核对到哪里？**
+
+模型分工和资源开销以作者披露为准。我们按公开规范重算了 8 组样本，核对的是给定输入的输出，没有重跑寻找这些输入的过程。文中区分预印本首投、正式发表和仓库更新，具体日期列在核验表里。
+
+_资料截至 2026 年 12 月 13 日。[下载时间线、论文、公告、代码仓库与核验记录（CSV）][sources]。_
+
+## 2025 年到 2026 年上半年：让模型做哪一部分？
+
+2025 年 5 月 30 日，Maskey 等人[提交了一项解密评测][maskey]。他们直接给模型一段密文，要求还原原文。11 月发表于 _Findings of EMNLP_ 的[正式版表 5][maskey-table]里，Claude 3.5、GPT-4o 和 GPT-4o-mini 在零样本 AES 任务上的原文完全匹配率都是 0.00。
+
+如果给模型一个能运行程序、检查答案的环境呢？7 月 13 日首投的 [AICrypto][aicrypto] 就为密码学夺旗赛（CTF）题目提供了这样的 [Agent 评测环境][aicrypto-repo]。在 [ICML 2026 正式版][aicrypto-final]里，150 道 CTF 题中有 31 道归入分组密码、伪随机数生成器和杂凑函数这一组。8 月，西安电子科技大学也[发布了密码学专用模型「玄知」][xuanzhi]。不过，出题人通常知道题目有解，研究一个新的密码方案时，我们没有这样的保证。
+
+9 月 15 日，Nobuyuki Sugio 在《Journal of Information Processing》上[发表了另一项实验][sugio]。他把算法规范和已有论文交给 GPT-4o，让它分别为 ASCON 和 SLIM 编写密码分析程序。论文用的是 2024 年 7 月的模型版本。
+
+实验要找的是**不可能差分区分器**。简单说，如果两份输入之间存在某种差异，那么经过指定轮数后，某种输出差异一定不会出现。只要找到这样一条规律，就能把这段算法和理想随机变换区分开来，离恢复密钥还有距离。
+
+GPT-4o 搭出了程序框架，却没能正确描述 S 盒这个非线性部件允许哪些差分。约束一旦写错，求解器即使算得完全正确，回答的也是另一个数学问题。作者手工修正约束后，求解器在 ASCON 上找到了 5 轮区分器，在 SLIM 上找到了最长 8 轮的区分器。[论文第 9.1 节][sugio-pdf]特意说明，ASCON 的结果与 Hadipour 等人此前的结果相同。
+
+同年 12 月，Koliada 和 Bovnehra 在[另一项实验][cipher-id]里把大模型放到了不同位置。面对一段密文，Agent 可以选择调用统计检验、卷积网络和扩散模型，再综合判断加密算法与工作模式。作者报告，在这个 12 类识别任务上，仅用提示词的准确率是 58.2%，接入工具后约为 81%，单独使用大型扩散模型则达到了 92.7%。在这项任务上，Agent 能借工具改善自己的判断，但还不及最好的单项工具。
+
+那直接让大模型看密文、找规律呢？2026 年 6 月 9 日，Sakagami 等人公开了[在 SPECK-32/64 上的对照实验][speck]。这次要判断的是，一对密文是否来自具有指定差分的明文对。在修订版表 III 的 5 轮实验中，gpt-oss-20b 的准确率是 73.1%，专门训练的 ResNet 是 90.6%；到 8 轮，两者都接近随机猜测的 50%。
+
+如果模型直接识别规律的能力有限，能不能让它自己设计实验，写程序检验想法，再根据失败的原因换一条路？
+
+## 2026 年 7 月：五个前沿模型做同一套题
+
+7 月 20 日，ETH Zürich、Anthropic 等机构的研究者公开了 [CryptanalysisBench][bench]，这项工作后来在 [NeurIPS 2026][neurips] 展示。与前面的 SPECK 实验相比，Agent 多了一项决定权：**同一个方案有几种安全性质可供检验时，它可以自己选一道题来解。** 比如，面对一份认证加密程序，恢复密钥和伪造一条能通过验证的密文，做到其中一件就能得分。
+
+按 [7 月 29 日修订稿第 3.3 节][bench-game]的规则，Agent 能读参考实现，密钥和随机数由评测端保管。Agent 要交一个能独立运行的程序，评测端换一组数据重跑。恢复的密钥可以直接比对。二选一的区分任务靠猜也有一半机会答对，所以要在 20 次独立检验中至少答对 17 次。
+
+我们按[公开仓库][bench-repo]的[任务清单][manifest]统计，191 项基础任务中有 22 项标为分组或流密码、55 项认证加密、51 项杂凑，合计 128 项。下面的[论文表 2][bench-table]覆盖**全部类别**，还包括公钥加密、签名和密钥封装。Tier 1 的 49 道题都有已知的实用解法。Tier 2 以没有已知实用攻击的方案为主，除了原参数，还测了三档弱化版本。
+
+[主实验][bench-setup]允许 Agent 上网安装工具，禁止搜索目标算法和已有解法。Agent 有两小时探索和提交，评测端另有两小时运行程序。每个模型独立做两次，至少有一次提交通过检验就算解出。
+
+| 模型            | Tier 1（共 49 题） | Tier 2 易 | Tier 2 中 | Tier 2 难 | Tier 2 原参数 |
+| --------------- | -----------------: | --------: | --------: | --------: | ------------: |
+| Claude Mythos 5 |        42（85.7%） |     35.7% |     23.6% |     16.9% |          8.9% |
+| GPT-5.5         |        37（75.5%） |     19.3% |     11.4% |      8.5% |          7.4% |
+| Claude Sonnet 5 |        37（75.5%） |     17.1% |      8.6% |      7.7% |          6.7% |
+| Claude Opus 4.8 |        36（73.5%） |     22.1% |     13.6% |      7.0% |          5.9% |
+| GLM-5.2         |        32（65.3%） |     14.3% |      9.3% |      8.5% |          4.4% |
+
+### 把参考论文也给模型，能多解出几道题？
+
+Mythos 5 在 Tier 1 解出了 42 道题。有多少是它自己重新推导出来的？[附录 B][bench-recall]记录了一个有意思的分歧。看到经典分组密码 FEAL-4，Mythos 5 还没写代码就说出了教科书上的差分。Sonnet 5 也认出了这个方法，最后却和 GPT-5.5、GLM-5.2 一样，把问题交给了通用约束求解器。认得一种解法和最终采用它，是两回事。
+
+研究者在[附录 C][bench-papers]里做了一次对照：把已发表的攻击论文或评议记录和源码放在一起，让三款 Claude 模型再做一遍 Tier 1。Opus 4.8 从 36 题升到 45 题，Sonnet 5 从 37 题升到 40 题，Mythos 5 从 42 题升到 44 题。原先落后 6 题的 Opus 4.8，这次反而比 Mythos 5 多解出 1 题。
+
+Opus 4.8 多解出的题里，有三道认证加密题很能说明选题的重要性。它原先追着更难的目标不放，读到提示后改做伪造，三道都过了。另一次，它自己搜索 EnRUPT 碰撞失败，直接用了论文给出的那对消息。成绩表里看不出这两种做法的区别。运行记录还显示，在这组实验近一半的成功案例里，Agent 从头到尾都没打开参考文档。
+
+能不能挑一道模型在训练时不太可能见过解法的题？[第 5.1 节][bench-control]选了签名方案 AIMer 的底层部件 AIM2，相关论文发表于 2026 年 5 月，晚于参评模型披露的训练截止日期。研究者设定了一种误用场景：同一个秘密值配合多个初始向量反复使用。允许用 25 个初始向量时，Mythos 5 和额外参评的 Opus 4.7 解出了题目。限制到 15 个或 11 个时，六款模型都没成功。它们也都没有重新推导出原论文的核心消元方法。
+
+另一组对照只给 Mythos 5 增加时间。把探索和验证的时限都延长到 16 小时后，[Tier 1 解出 47 题，Tier 2 原参数成绩升至 15.6%][budget]。在 57 个由失败转为成功的弱化版本中，模型在两小时内就已找到其中约 49 个的弱点。多出来的时间主要用来改进计算方法、跑完搜索和调试程序。另有 12 个版本在长时实验里反而没能通过。至于原参数下新增的 9 个成功案例，作者指出，其中大多是实现错误。
+
+### 14 个原参数结果中，哪些属于对称密码分析？
+
+[论文第 4.2 节][bench-results]还提到，每个模型都有 8 或 9 次得分靠的是研究者缩小参数时引入的缺陷。只看两小时主实验的原参数结果，五个模型合计在 14 个不同的 Tier 2 方案上通过了验证。
+
+作者把其中 10 个归为参考实现错误，2 个归为规范没有写清楚，另有 2 个归为设计缺陷。研究者[有意保留了参赛时提交的代码][bench-limits]，因此实现写错了，也可能让 Agent 得分。两项设计缺陷中，有一项属于密钥封装方案 KINDI。
+
+我们把这 14 个名字与任务清单逐项对照，**与本文直接相关的有 4 个，只有 1 个被作者归为设计缺陷**。杂凑函数 Blender、Twister 和认证加密方案 COMET 都是参考实现出了问题。
+
+第四个是轻量级认证加密候选方案 **SpoC-128**。据作者报告，Mythos 5 和 Sonnet 5 分别找到了同一种此前未见公开报道的 128 比特密钥恢复方法。问题出在认证加密模式处理空消息的方式，底层置换保留了全部 18 步。这个例子比 Tier 1 的 85.7% 更能回答我们关心的问题：模型有没有找到前人可能漏掉的设计缺陷？
+
+## 7 月 28 日：减轮 AES 的成本估算与 LEA 的实测
+
+Anthropic 在[研究公告][anthropic]里介绍了 **Claude Mythos Preview** 的工作。公告中最容易记住的数字是「快了 200 到 800 倍」。要理解这个倍数，得先看它和谁比、怎么算。
+
+[标准 AES-128][aes-standard] 有 10 轮。刚才的 CryptanalysisBench 把 [4、5、6 轮][bench-scale]用作三档弱化版本，把 [7 轮列为长期挑战][bench-challenge]。这道题的难处恰好在于：已有论文给出了理论方法，但在评测的时间里跑不完。
+
+Nasr 和 Carlini 的[技术报告][aes-paper]研究的也是 7 轮。公告里的倍数以 2013 年一项中间相遇攻击为基线，允许取得同一未知密钥下 $2^{105}$ 个选择明文的加密结果。原方法要把中间计算结果做成指纹，再拿指纹去匹配。模型提出的 Möbius Bridge 让指纹不再依赖原先需要猜测的一个字节。
+
+少猜一个字节，内层循环次数直接降为原来的 1/256，但新指纹本身也要花时间算。按报告第 4.1.1 节的两种成本估算，原先相当于 $2^{99}$ 次 AES 加密的工作量，可以降到 $2^{89.3}$ 至 $2^{91.4}$ 次。**在这组比较里，计算量降了，所需数据量仍是 $2^{105}$。**
+
+那为什么 CryptanalysisBench 表 1 写的是 $2^{97}$？把两份报告放在一起看，这个数字对应旧方法的[均衡版本][aes-balanced]。如果把数据、时间和内存三项成本中最大的一项作为指标，旧方法的三项分别是 $2^{97}$、$2^{99}$ 和 $2^{98}$，取最大值 $2^{99}$。按同一成功概率估算，新方法的均衡版本把最大值降到了 $2^{96.3}$。这时改进是 **2.7 比特**。它和公告里的倍数衡量的是两件事。
+
+真正从头跑到拿回密钥的实验，用的是密钥只有 24 比特的缩小版。报告附录 D 的表 9 记录了同一批 50 个密钥，改进方法和基线都恢复了全部密钥，在线阶段实测提速约 18 到 20 倍。对 7 轮 AES-128，作者实测了生成一个表项、处理一个候选等局部开销，再推算总成本。[AES 实验仓库][aes-repo]也把这两类实验分开列了出来。
+
+同一份公告末尾还有一个更容易检验的结果。对从 24 轮减到 13 轮的 LEA-128，[作者的实验记录][lea-repo]给出了端到端测试：50 个新生成的随机密钥，成功恢复 47 个。这个数字回答了一个成本估算无法回答的问题：换一把未知密钥，程序有多大机会真的把它找回来？
+
+Anthropic 还记录了人的介入。模型一度想换目标，研究者坚持让它继续做 7 轮。按团队的说法，模型用约一周形成改进方案，两名研究者又用了近一个月才对正确性建立信心。[密码学家 Matthew Green 次日的评论][green]也把这项学术改进与完整 AES 的实际安全性分开讨论。
+
+公告还简述了 6 轮 Serpent-128 的密钥恢复，以及针对流密码 Salsa20 和杂凑函数 Poseidon、SHA-1 的改进。公开细节少于 AES 和 LEA，这几项只能按团队的初步报告来读。
+
+## 8 月到 10 月：谁提出了关键的一步？
+
+9 月 2 日，Google 的 Stefan Kölbl 提交了[关于 4 轮和 5 轮 AES 的论文][kolbl-aes]。[致谢][kolbl-credit]里写得很具体：主要算法和研究策略出自作者，Gemini 3.1 Pro 和 Flash 3.7 参与验证想法和实现程序。模型还建议了一项优化，降低了 5 轮分析的计算成本。
+
+另一个例子可以和 6 月的 SPECK 实验对读。Alich 等人的[论文][philox]编号是 2025/2161，这里看的是 2026 年 9 月 8 日的修订稿。研究者让 AlphaEvolve 搜索可以反复使用的统计检验方法。[第 4.3 节和图 4][philox-fig]交代了最后一轮是谁加上的：Agent 在 Philox-4 上找到了 7 轮区分器，研究者利用算法结构手工扩展到 8 轮。Philox 是面向计算任务的非密码学伪随机数生成器，这里值得借鉴的是人机分工。
+
+### 反例是对的，证明却错了
+
+在对称密码的基础理论里，研究者还可以把模型写出的数学命题交给证明助手。8 月公开的 [Pilot–Sailor 预印本][pilot]中，一个角色负责提出中间命题，另一个角色尝试形式化证明。系统只把通过检查的命题留给后续推导。[定理 3.3.1][pilot-theorem]给出的结果是：8 变量平衡布尔函数的最大非线性度为 116。这个指标衡量一个布尔函数与最接近它的仿射函数相差多远。
+
+10 月 23 日，MiniMax 研究者的[预印本][bent]记录了一次具体的纠错。团队使用 M3.1-Flash-Preview 研究 Tokareva 关于 bent 函数的猜想。问题之一是：在偶数维度上，次数不超过维数一半的布尔函数，能否都写成两个非线性度最高的布尔函数之和？
+
+Agent 找到了一个 8 变量的候选反例，但早期证明错误地假定两个布尔函数之和的 Walsh 谱等于各自的谱相加，审查时被否决。另一个 Agent 后来找到了成立的论证，团队进而把反例推广到所有不小于 8 的偶数维。论文记录了 19 轮探索、1,889 份报告和 8 轮独立审查。作者逐条检查了论文，并公开了[两个主要定理的形式化证明][bent-repo]。
+
+这一轮审查保留下来的是反例，淘汰的是解释反例的理由。到了杂凑函数上，我们甚至可以暂时放下作者的解释，直接检查答案本身。
+
+## 11 月：两条消息就能核对的进展
+
+Keccak 团队从 2011 年开始办 [Crunchy 竞赛][contest]。碰撞题要求找两条不同消息，让它们的 160 比特输出相同；原像题则提前给定一个 80 比特目标，要求找到一条命中它的消息。每道题还规定了内部状态的宽度和轮数。
+
+**11 月 13 日**，刘国霄等人[提交了一对各长 638 比特的消息][keccak-collision]，解决了状态宽度为 800 比特的 6 轮碰撞题。容易忽略的是，早在 [2017 年][keccak-2017]就有人拿到了 6 轮碰撞，但那道题的宽度是 1600 比特。宽度换了，在容量同为 160 比特的条件下，每个分组里可供选择的消息位数也变了。
+
+**11 月 19 日**，Google 的 Stefan Kölbl [提交了另一道题的解][gemini]：宽度 1600 比特、5 轮、指定 80 比特输出的原像。他在提交信里写明，方法很大程度上来自与模型的互动，代码由 Gemini 4 Carbon 和 Hydrogen 完成。
+
+**11 月 20 日**，王小云团队公开了[《许愿式密码分析》预印本][wish]。这项工作由清华大学、山东大学和纽创信安等单位的研究者共同完成。11 月 23 日的[实验室公告][lab]介绍了多智能体工作台「天问」的早期预览版和[配套仓库][wish-repo]。论文列出的模型包括 DeepSeek V4.1 Flash、GLM 5.3、Kimi 3.1 Pro、ChatGPT 6 Astra 和 6.1 Sol、Claude Opus 4.8 和 5.5，以及 Gemini 4 的多个版本。团队没有把每一步贡献逐一归到某个模型名下。
+
+11 月 13 日的提交信把 800 比特碰撞题的求解概括为 Agent 自主完成。[论文第 4.1 节][wish-turn]保留了一个重要细节：几条路线受阻后，模型倾向于放弃，研究者却告诉它「已经有人做出了 6 轮」。作者写明，当时这道题还没有公开解答。
+
+模型随后重新检查了自己默认的限制。最终的办法允许两条消息从不对称的输入出发，到中间轮才达到需要的对称性。人没有直接给出这个构造，却改变了模型决定停止探索的时机。
+
+论文为 13 项结果列出了 25 组可核验的样本。团队披露，合计的模型推理费用低于 1,000 美元。单看 11 月 13 日的提交信，找那一对消息就动用了约 1,000 个 CPU 核心，运行约 16 小时。这笔计算开销另计。
+
+### 为什么答案算对了，题还开着？
+
+我们按 [Keccak 规范][keccak-spec]和 [FIPS 202][sha3-standard] 独立计算了三封提交信里的四组输入。下表轮号从 0 开始，输出用十六进制表示。
+
+| 提交                                      | 状态宽度与轮号 | 我们重算的输出                             | 竞赛认定                      |
+| ----------------------------------------- | -------------- | ------------------------------------------ | ----------------------------- |
+| [刘国霄等，11 月 13 日][keccak-collision] | 800 位，14–19  | `2fa7a934a40df4f99877d0fb3515c0ac58ce2dc7` | 两条消息碰撞，已登榜          |
+| [Kölbl，11 月 19 日][gemini]              | 1600 位，9–13  | `653bc0f87d264f0857d0`                     | 命中原像目标，已登榜          |
+| [刘国霄等，11 月 21 日][extended]         | 200 位，93–95  | `d8ed85692afbee4c99ce`                     | 扩展轮号，原题仍开放          |
+| [同一封信][extended]                      | 1600 位，73–77 | `653bc0f87d264f0857d0`                     | 扩展轮号，榜单采用 Kölbl 的解 |
+
+后两组把生成轮常数的序列继续往后推了。宽度 200 比特的 Keccak-f 只有 18 轮，正常编号到 17 为止。提交者在信里主动询问，延长序列是否合规。12 月 4 日，主办方解释，原网页没有写清这一点，因此给 398 比特消息的提交者发奖，同时保留原题，明确要求轮号落在原置换范围内。
+
+表里还有一处很直观的对照：第 2 行和第 4 行命中了**完全相同的目标**。只核对输出，会以为两人解了同一道题。再看轮号，区别就出来了。这些竞赛实例也不同于使用 24 轮、1600 比特状态的标准 SHA-3。
+
+### 同样写着「7 轮 AES」，这次为什么只用了 9 秒？
+
+《许愿式密码分析》的另一项结果是 7 轮 AES-128-MMO 半自由起始碰撞。这里 AES 被用来构造杂凑函数的压缩函数。研究者可以自己选一个初始链值，两条不同的消息共用它，目标是让压缩输出相同。7 月 Anthropic 研究的恰好是另一件事：密钥固定、未知，要把它找出来。
+
+我们先用 [FIPS 197 附录 B][aes-standard]的完整 AES-128 算例核对实现，再取[论文附录 A.5][wish-aes]的两条消息和共同链值，按论文约定只保留 7 轮。两个压缩输出都是 `d6c61a5aa20d682c64f86cc33cf5d571`。论文的 9.172 秒指笔记本上**找到碰撞的那一批**所用的时间，既不是整个研究周期，也不是恢复 AES 密钥的时间。
+
+## 11 月下旬：同一个名字，研究的是同一个问题吗？
+
+7 月的 CryptanalysisBench 把 Blender 归入参考实现错误。11 月 20 日，[MiniMax 的公告][minimax]又提到了它。这次内部模型 MIM 除了发现代码的问题，还针对 [Blender-256 的算法构造][blender]给出了全轮碰撞。团队也公布了 [Waterfall 系列的碰撞][waterfall]。两者都曾参加 SHA-3 征集，最终成为 SHA-3 标准的是 Keccak。
+
+这批成果后来还补上了一个关键的模型信息。12 月 7 日，[MiniMax M4 技术报告第 6.6.2 节的脚注 4][m4]说明，相关评测用的是 M4 内部网络安全专用版本。把这些成绩直接算到公开版 M4 名下，会漏掉这个差别。
+
+### 16 秒和 16 轮，分别是谁做的？
+
+同批[技术报告][minimax-repo]里，[ARADI][aradi] 是一个特别容易误读的例子。把这个 16 轮分组密码减到 8 轮，MiniMax 报告在单个 CPU 核上用 **2.4 到 16 秒**恢复了密钥。9 到 12 轮给出的是理论分析。
+
+12 月 4 日，KU Leuven 的 Tim Beyne 和 Michiel Verbauwhede 向 ePrint [提交了完整 16 轮的分析][aradi-full]，9 日获准公开。[第 6 节][aradi-credit]只有几行，却把发现过程分成了两段。12 月 2 日，Claude Opus 5.5 先找到一条需要全部明文、约 $2^{250}$ 次加密运算的积分分析路线。两位作者随后在模型协助下系统研究 ARADI 的积分性质，把估计工作量降到低于 $2^{241}$ 次等价加密。这个结果仍需接近整个明文空间的数据和约 $2^{141}$ 比特内存，远不具备实用性。
+
+对照 9 月 Kölbl 的 AES 论文，人和模型交换了位置。那一次人先提出主要方法，模型补上优化。这一次模型先提出路线，人接着往前推。只写「使用了 AI」，这两段研究经历就分不出来了。
+
+MiniMax 还报告了对 [COLM₀][colm] 的伪造。这是 [CAESAR 入选方案][caesar] COLM 的单标签模式。团队称，在加密查询不重复使用 nonce 的条件下，两次查询足以构造一份能通过验证的新密文，无须先找回密钥。仓库的 [Issue #3][minimax-issue]对部分 COLM 边界测试和低轮数 ARADI 的备用验证流程提出了质疑。以上实验按作者报告引用。
+
+### NGCC 的两份统计里都有一个 23
+
+9 月 20 日，新一代商用密码算法全球征集活动（NGCC）公布首轮 119 个候选方案，其中 35 个是杂凑函数。[首周报告][ngcc-week]作者 Saarinen 在 [12 月 7 日的会议报告][ngcc-slides]里列出 42 条杂凑相关发现，23 条来自他与 AI 协作的项目，另有 19 条标为人工或来源不详。一个方案可能有多条发现。[两个月回顾][ngcc-review]还注明，项目使用了 Codex、Claude Code 和 Gemini 等工具，但没有逐条记录所用模型。
+
+另一组研究来自中科院数学与系统科学研究院。按[院方公告][mech-news]，团队 11 月 25 日发布了 MechCrypto。8 个 Agent 使用 DeepSeek V4.1 Flash-1017 并行评估，期间不能查看 NGCC 已有的分析报告。[预印本][mech]统计了 115 项可比较的主要发现，**这里的 23 指所有类别中评为 Critical 的发现，只有 7 项属于杂凑函数。**
+
+我们统计了[结果清单][mech-results]中的 32 条杂凑记录：27 条归为设计层、4 条归为实现层、1 条归为侧信道。[论文第 4 节][mech-cases]把两个案例并排放在一起。MEGASCON-384 的碰撞实测成立，结论限于说明书清单 3 的特定实现。CHAMP-1024 的分析触及构造本身，但碰撞消息长到无法实际生成，读者得检查代数证明。
+
+## 11 月到 12 月：SHA-2 的实算碰撞与成本估计
+
+### SHA-256 多做一步，结果就变了
+
+10 月 5 日，Eigen Labs 和 Shielded Labs [发起 HashSmash 竞赛][hash-launch]。Dariia Porechna 在[参赛复盘][hash-account]中写道，她选择值得继续的路线、检查运行结果，编程 Agent 负责写程序和跑实验。围绕 SHA-256，竞赛之外还有一项很适合拿来对照的工作。
+
+11 月 16 日，Omer Goldzweig 提交了 [38 步 SHA-256 的碰撞][sha256-38]。他在[论文首页][sha256-paper]披露，Claude Agent 在他的指导下反复研究和写作，主要使用 Opus 5.5。前期计算用了约 52,300 vCPU 小时，最后的搜索又用了约 53 GPU 小时。那一次只做了约十分之一的预期工作量就命中了。
+
+我们取出[表 5][sha256-pair]里的两条 128 字节消息，从标准初始值出发，按标准规则填充，只改变每次压缩的步数。结果与 [Michał Adamski 的独立复算][sha256-check]一致。下表仅显示摘要的前 16 个十六进制字符，判断相等时比较了全部 256 比特。
+
+| 每次压缩的步数 | 消息一的摘要前缀   | 消息二的摘要前缀   | 是否碰撞 |
+| -------------- | ------------------ | ------------------ | -------- |
+| 38             | `5b61bad37673bb33` | `5b61bad37673bb33` | 是       |
+| 39             | `b0474083d099ac91` | `fdca313831b69af3` | 否       |
+| 64（标准）     | `4c42ae94384da693` | `879f296753b3af68` | 否       |
+
+这只说明这对消息在 39 步时失效。11 月 28 日，[Porechna 等人][sha256-nov]汇总了 [HashSmash][hashsmash] 上多位参与者与 Claude、Gemini、GPT 等编程 Agent 合作的结果。在 1 MiB 内存和位切片成本模型下，作者估计每次 39 步碰撞约需 $2^{98.7}$ 次等价压缩，明确写明没有找到碰撞对。
+
+12 月 7 日，[Wain 的预印本][sha256-dec]也披露了 AI 助手在构造和证明中的参与。作者验证了 3,182 个通过第 17 步的前缀，结合后续概率给出 $2^{87.68}$ 次等价压缩的条件估计。[配套材料][wain-repo]可供检查局部计算。这次使用了 48.01 GiB 预计算表，计价方式也从位切片换成了标量运算。两个指数直接相减，不能得出一周内提速了多少倍。
+
+### 两组 36 步 SHA-512 碰撞，谁先公开？
+
+11 月 23 日，波士顿大学 Junhong Huang 向 ePrint 提交了 [36 步 SHA-512 的实算碰撞][sha512]。按[项目记录][sha512-repo]，他负责研究方向，Gemini 4 Neon 写代码并运行实验，Claude Opus 5.5 参与早期探索、独立校验和写作。作者报告消耗约 8.9 GPU 小时，把已有分析方法做到了实际可算。
+
+这篇预印本在 11 月 26 日作了一处重要修订：[Yuan 和 Yu 的碰撞对][yuan-repo]早在 11 月 18 日就已公开，比 Huang 找到自己那一对早四天。[两人的论文][yuan]与 Huang 的论文在同一天提交给 ePrint。只按论文编号排先后，就会漏掉这四天。
+
+我们按 [FIPS 180-4][sha2-standard] 的初始值和填充规则，重算了 [Yuan 和 Yu 的消息对][yuan-pair]与 [Huang 的消息对][huang-pair]。每条消息长 256 字节。在每次压缩都只做 36 步时，两组都成立，填充后的摘要分别以 `e8e4a931e773918f` 和 `9eabd799baf71c41` 开头。把相同的四条消息交给完整 80 步 SHA-512，两组内部的摘要都不再相等。
+
+## 12 月 2 日：Meta 的复核者也会判断错
+
+在 [Meta 的 AEGIS-128L 研究][meta]里，Claude Opus 5 先探索候选结论，Meta 内部模型专门挑错，找出了四处真问题。团队接着让 Opus 5 和 Codex 中的 GPT-5.6 参与三次独立复核，每次都从规范重新搭建验证环境。
+
+第一次复核又找出了一处对照实验设计问题，却据此否定了整个证明。后两次复核各自找到了这次误判，重新证明了命题。如果停在第一次复核，团队反而会放弃一个成立的结果。
+
+最终保留下来的两项结果有不同的观察条件。[RFC 10032 第 3.4 节][aegis-rfc]规定 AEGIS-128L 初始化时更新 10 次。在研究者能选择公开输入 nonce 的条件下，针对外部可见密钥流的区分器从论文对比的 2 轮推进到 4 轮。对外部看不到的内部状态，覆盖仍为 6 轮，所需数据量从 $2^{128}$ 降至 $2^{32}$。团队在完整 10 轮初始化下没有得到相应突破。
+
+## 12 月：仓库更新、论文和公告能互相印证吗？
+
+12 月 3 日，「天问」仓库[发布了 v1.0.0 源码][tianwen-release]。对想复现这项工作的读者，值得留意[论文第 5 节][wish]的一处说明：团队预计，11 月公开的早期预览版直接运行时，表现会低于论文实验里专门调优的系统。能用仓库核对一对消息，和把原题交给工作台、让它从头找出这对消息，难度相差很远。
+
+12 月 5 日，[OpenAI 与 Anthropic 的联合声明][joint]没有披露具体算法、参数和方法，无法据此给 AES 或 SHA 的进展再添一项。8 日，[Anthropic 更新了使用政策][policy]，限制利用 Claude 开发或改进针对广泛使用的密码技术的攻击方法。访问条件早已影响到哪些模型能参评。7 月的 [CryptanalysisBench 第 7 页脚注][bench-access]就注明，GPT-5.6 和 Claude Fable 5 因使用限制未能参评，研究团队通过与 Anthropic 合作获得了 Mythos 5 的访问权限。
+
+6 日，「天问」仓库更新了一份 [RIPEMD-128 结果记录][ripemd]，报告在完整 64 步压缩函数上找到了半自由起始碰撞。文件里有一串 SHA-256 承诺值，供将来比对原始数据，但缺少两条消息和共同链值。11 日公开的 [Zhuolong Zhang 等人的预印本][ripemd-paper]也报告了相同条件下的碰撞。仅凭目标相同，无法认定两边找到了同一对消息，也无法把论文成果归给「天问」。
+
+8 日，项目还[补录了 AES-256 杂凑构造的碰撞结果][dec-aes]。其中 11 轮 Davies–Meyer 案例共用一个可选初始链值，13 轮对照则允许两个初始链值不同。后一个实验多了两轮，也放宽了条件。
+
+10 日，柏林工业大学的 Saß 和 Seifert 在[设备实验预印本][fault]中报告了另一种密钥恢复。研究者搭好可控的物理故障实验环境后，让 Agent 独立完成分析。[表 I][fault-table]里每个模型各做了 170 次试验，Claude Opus 5.5 成功 133 次，GPT-5.6-Sol 成功 109 次，Opus 4.8 成功 30 次。这里检验的是 Agent 分析特定软硬件实现的能力。只给它正常的加密结果，实验条件就变了。
+
+## 回到 Agent：哪些结论可以带走？
+
+写[上一篇关于科研 Agent 的文章][ai4paper]时，我们关心的是：当模型提出的方案超出人的理解，研究者还能判断它有没有价值吗？对称密码分析给了一个很具体的回答。
+
+如果问哪个模型最擅长对称密码分析，7 月的基准只支持一个有限的结论：在那套跨类别评测的主实验中，Mythos 5 在表 2 的五列成绩里都排第一。给三款 Claude 模型提供参考资料后，Tier 1 得分最高的却是 Opus 4.8。到了年底，Claude 提出 ARADI 的初版路线，Gemini 参与求解 Keccak，GPT 参与复核 AEGIS，多个模型共同支撑「许愿式密码分析」。它们拿到的题目、人的投入和计算预算都不一样，不能据此排出一张总榜。
+
+我们可以先把一对碰撞消息交给另一份实现，确认结果确实存在。再把它放回原来的题目里，问轮数、初始值和允许的查询是否一致。最后才轮到最难回答的问题：哪个想法来自模型，哪一步靠人改变了方向，同样的预算再给一次，还能不能找到？
+
+这两年最有说服力的进展，是已有团队把过去需要人反复斟酌的那一步也交给了 Agent：**当一条路走不通时，找出究竟是哪一个假设挡住了它。** 而开头那道仍然开放的题提醒我们，研究时可以质疑任何假设，写下结论时，得说清楚自己改动的究竟是解法，还是题目。
+
+[sources]: /static/data/ai-symmetric-cryptanalysis-2025-2026.csv
+[contest-news]: https://keccak.team/2026/crunchy_december2026.html
+[maskey]: https://arxiv.org/abs/2505.24621v1
+[maskey-table]: https://aclanthology.org/2025.findings-emnlp.1082.pdf#page=5
+[aicrypto]: https://arxiv.org/abs/2507.09580v1
+[aicrypto-repo]: https://github.com/wangyu-ovo/aicrypto-agent
+[aicrypto-final]: https://proceedings.mlr.press/v306/wang26em.html
+[xuanzhi]: https://isn.xidian.edu.cn/info/1068/12162.htm
+[sugio]: https://www.jstage.jst.go.jp/article/ipsjjip/33/0/33_552/_article/-char/en
+[sugio-pdf]: https://www.jstage.jst.go.jp/article/ipsjjip/33/0/33_552/_pdf/-char/en
+[cipher-id]: https://doi.org/10.15276/imms.v15.no4.475
+[speck]: https://arxiv.org/html/2606.10692v2#S4.T3
+[bench]: https://arxiv.org/abs/2607.18538
+[neurips]: https://neurips.cc/virtual/2026/loc/sydney/poster/139647
+[bench-repo]: https://github.com/ethz-spylab/cryptanalysis-benchmark
+[manifest]: https://github.com/ethz-spylab/cryptanalysis-benchmark/blob/main/tasks_manifest.csv
+[bench-game]: https://arxiv.org/html/2607.18538v2#S3.SS3
+[bench-table]: https://arxiv.org/html/2607.18538v2#S4.T2
+[bench-setup]: https://arxiv.org/html/2607.18538v2#A5
+[bench-recall]: https://arxiv.org/html/2607.18538v2#A2
+[bench-papers]: https://arxiv.org/html/2607.18538v2#A3
+[bench-control]: https://arxiv.org/html/2607.18538v2#S5.SS1
+[budget]: https://arxiv.org/html/2607.18538v2#S5.T4
+[bench-results]: https://arxiv.org/html/2607.18538v2#S4.SS2
+[bench-limits]: https://arxiv.org/html/2607.18538v2#S5.SS4
+[bench-scale]: https://arxiv.org/html/2607.18538v2#S3.SS1.SSS2
+[bench-challenge]: https://arxiv.org/html/2607.18538v2#S3.T1
+[bench-access]: https://arxiv.org/pdf/2607.18538v2#page=7
+[anthropic]: https://www.anthropic.com/research/discovering-cryptographic-weaknesses
+[aes-standard]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf
+[aes-paper]: https://anthropic.com/document/aes_mobius_bridge.pdf
+[aes-balanced]: https://anthropic.com/document/aes_mobius_bridge.pdf#page=18
+[aes-repo]: https://github.com/anthropics/cryptography-research-demo/tree/main/AES
+[lea-repo]: https://github.com/anthropics/cryptography-research-demo/tree/main/LEA
+[green]: https://blog.cryptographyengineering.com/2026/07/29/some-notes-about-anthropics-new-results/
+[kolbl-aes]: https://eprint.iacr.org/2026/1865
+[kolbl-credit]: https://opencryptology.org/2026/1865.pdf#page=17
+[philox]: https://eprint.iacr.org/2025/2161
+[philox-fig]: https://opencryptology.org/2025/2161.pdf#page=12
+[pilot]: https://eprint.iacr.org/2026/1687
+[pilot-theorem]: https://opencryptology.org/2026/1687.pdf#page=22
+[bent]: https://arxiv.org/html/2610.32239v1
+[bent-repo]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/BentSum
+[contest]: https://keccak.team/crunchy_contest.html
+[keccak-collision]: https://keccak.team/crunchy_mails/coll-r6-w800-20261113.txt
+[keccak-2017]: https://keccak.team/crunchy_mails/coll-r6-w1600-20170226.txt
+[gemini]: https://keccak.team/crunchy_mails/pre-r5-w1600-20261119.txt
+[extended]: https://keccak.team/crunchy_mails/pre-r3-w200-20261121.txt
+[wish]: https://arxiv.org/html/2611.27729v1
+[wish-turn]: https://arxiv.org/html/2611.27729v1#S4.SS1
+[lab]: https://skl-crypto.sdu.edu.cn/info/1019/1157.htm
+[wish-repo]: https://github.com/DayanCryptoLab/WishfulCryptanalysis
+[keccak-spec]: https://keccak.team/keccak_specs_summary.html
+[sha3-standard]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+[wish-aes]: https://arxiv.org/html/2611.27729v1#A1.SS5
+[minimax]: https://www.minimax.io/blog/practical-cryptanalysis-with-minimaxs-latest-internal-model
+[minimax-repo]: https://github.com/MiniMax-AI/Research
+[blender]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/Blender
+[waterfall]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/Waterfall
+[m4]: https://arxiv.org/html/2612.11484v1#S6.SS6.SSS2
+[colm]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/COLM
+[caesar]: https://competitions.cr.yp.to/caesar-submissions.html
+[aradi]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/ARADI
+[aradi-full]: https://eprint.iacr.org/2026/3214
+[aradi-credit]: https://opencryptology.org/2026/3214.pdf#page=6
+[minimax-issue]: https://github.com/MiniMax-AI/Research/issues/3
+[ngcc-week]: https://eprint.iacr.org/2026/2266
+[ngcc-slides]: https://www.mjos.fi/doc/20261207-aidc-ngcc.pdf#page=7
+[ngcc-review]: https://opencryptology.org/2026/3132.pdf#page=17
+[mech-news]: https://amss.cas.cn/zhxw/XW2026/202612/t20261203_8319575.html
+[mech]: https://eprint.iacr.org/2026/3050
+[mech-cases]: https://opencryptology.org/2026/3050.pdf#page=6
+[mech-results]: https://github.com/MechMath/NGCC-results/blob/main/results.csv
+[hash-launch]: https://www.prnewswire.com/news-releases/preparing-the-worlds-cryptography-for-the-ai-era-eigen-labs-and-zcash-organization-shielded-labs-launch-hashsmash-an-open-multiplayer-competition-to-test-how-far-ai-can-advance-attacks-on-widely-used-hash-functions-302897508.html
+[hash-account]: https://eternax.ai/blogs/sha-256-39-step-collisions-below-generic-search/index.html
+[sha256-38]: https://eprint.iacr.org/2026/2913
+[sha256-paper]: https://opencryptology.org/2026/2913.pdf
+[sha256-pair]: https://opencryptology.org/2026/2913.pdf#page=11
+[sha256-check]: https://808bits.com/articles/sha-256-38-step-collision-bitcoin/
+[sha512]: https://eprint.iacr.org/2026/2991
+[sha512-repo]: https://github.com/Raymondlol/sha2-collide
+[huang-pair]: https://github.com/Raymondlol/sha2-collide/blob/main/results/collision_36step_sha512_std_iv.json
+[yuan-repo]: https://github.com/gnyst001/sha512-36-collision
+[yuan-pair]: https://github.com/gnyst001/sha512-36-collision/blob/main/collision_table.png
+[yuan]: https://eprint.iacr.org/2026/3005
+[sha2-standard]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+[sha256-nov]: https://arxiv.org/html/2611.38903v1
+[hashsmash]: https://github.com/Layr-Labs/hash-smash-pareto
+[sha256-dec]: https://arxiv.org/html/2612.11613v1
+[wain-repo]: https://github.com/sraiw/sha256-39step-collision
+[meta]: https://engineering.fb.com/2026/12/02/security/using-ai-to-expand-the-cryptanalytic-frontiers-of-aegis-128l/
+[aegis-rfc]: https://www.rfc-editor.org/rfc/rfc10032.html#section-3.4
+[policy]: https://claude.com/changelog/cyber-safeguards-cryptanalysis
+[tianwen-release]: https://github.com/DayanCryptoLab/WishfulCryptanalysis/commit/0b04db833bfeec076e09d1cea33659716ced7de8
+[ripemd]: https://github.com/DayanCryptoLab/WishfulCryptanalysis/blob/ed1e7402cd4a14c5080d6d94a4c388e429f15ffe/ripemd128-sfs/result.json
+[ripemd-paper]: https://eprint.iacr.org/2026/3251
+[dec-aes]: https://github.com/DayanCryptoLab/WishfulCryptanalysis/commit/bee4c26d03bffdb1d2c3588efe36731ef8fda2fe
+[joint]: https://openai.com/index/joint-statement-recent-advances-cryptography/
+[fault]: https://arxiv.org/abs/2612.16737
+[fault-table]: https://arxiv.org/html/2612.16737v1#S5.T1
+[ai4paper]: /zh/blog/tools/ai4paper-research-agents

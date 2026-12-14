@@ -1,0 +1,339 @@
+---
+title: 'How Far Have AI Agents Taken Symmetric Cryptanalysis? A Look at 2025–2026'
+date: '2026-12-13'
+tags: ['ai-agent', 'research', 'cryptanalysis', 'cryptography', 'verification']
+summary: 'From GPT-4o writing search programs to Claude proposing an approach to ARADI and Gemini helping solve a Keccak challenge, we trace the division of labor between researchers and agents and independently check eight published examples.'
+locale: en
+translationKey: tools-ai-agent-symmetric-cryptanalysis
+---
+
+<TOCInline fromHeading={1} toHeading={2} toc={props.toc} />
+
+---
+
+On December 4, 2026, the Keccak designers [announced an unusual decision][contest-news]. They would award a prize for a solution found with the help of AI agents and leave the challenge open.
+
+The solution was a 398-bit message. When we ran the calculation with the parameters the team supplied, we got exactly the 80-bit output the organizers had asked for. The catch was in the rounds. The challenge called for three, and the researchers used exactly three. But none of those rounds exists in the original permutation.
+
+That makes a good starting point for looking back at the past two years. In a paper published in 2025, a researcher was still correcting the mathematical constraints in a cryptanalysis program an LLM had written. By 2026, teams were giving agents long-standing open problems and getting back answers that anyone could check. **Models were starting to decide what to try next. Researchers still had to work out which question the result actually answered.**
+
+We followed papers, announcements, and contest submissions on block and stream ciphers, authenticated encryption, and cryptographic hashes. We asked three questions: **What did the model propose first? What did the researchers add? How much can an outsider check?**
+
+We rely on the teams' accounts of who did what and how much it cost. For eight published examples, we independently computed the outputs from the supplied inputs using public specifications. We did not repeat the searches that produced them. The timeline distinguishes preprint submissions, formal publications, and repository updates.
+
+_Sources checked through December 13, 2026. [Download the timeline, sources, repositories, and verification notes (CSV)][sources]._
+
+## 2025 to mid-2026: What should the model do?
+
+On May 30, 2025, Maskey and colleagues [submitted a decryption benchmark][maskey]. They gave language models ciphertext and asked them to reconstruct the original text. In [Table 5 of the paper][maskey-table] published in _Findings of EMNLP_ that November, Claude 3.5, GPT-4o, and GPT-4o-mini all scored 0.00 on exact matches for zero-shot AES decryption.
+
+What if the models could run programs and check their answers? [AICrypto][aicrypto], first submitted on July 13, provided [an agent evaluation environment][aicrypto-repo] for cryptography capture-the-flag (CTF) challenges. In the [ICML 2026 version][aicrypto-final], 31 of 150 CTF tasks fell into the block cipher, pseudorandom generator, and hash category. In August, Xidian University also [announced Xuanzhi][xuanzhi], a cryptography-specific language model. A CTF author generally knows the puzzle has a solution. A researcher evaluating a new cipher has no such guarantee.
+
+On September 15, Nobuyuki Sugio [published a different experiment][sugio] in the _Journal of Information Processing_. He supplied GPT-4o with cipher specifications and prior research and asked it to write cryptanalysis programs for ASCON and SLIM. He used the version of the model available in July 2024.
+
+The goal was to find **impossible differential distinguishers**. Suppose two inputs differ in a particular way. If we can show that a certain output difference can never occur after a given number of rounds, we have a way to tell those rounds apart from an ideal random permutation. Recovering a key is a separate problem.
+
+GPT-4o built the program but struggled to describe which differences the nonlinear component, the S-box, allowed. With the wrong constraints, even a perfect solver answers a different mathematical question. After Sugio corrected the constraints by hand, the solver found distinguishers for five rounds of ASCON and up to eight rounds of SLIM. [Section 9.1][sugio-pdf] notes that the ASCON results match those of Hadipour and colleagues.
+
+That December, Koliada and Bovnehra described [a different role for the model][cipher-id]. Given a ciphertext, an agent could consult statistical tests, a convolutional network, and a diffusion model to identify the cipher and mode of operation. On a 12-class task, the authors reported 58.2% accuracy with prompting alone and about 81% with tools. The large diffusion model on its own scored 92.7%. Tools improved the agent's judgment, but it still trailed its best individual tool.
+
+What if the language model looked for patterns in the ciphertext itself? On June 9, 2026, Sakagami and colleagues posted [a comparison on SPECK-32/64][speck]. The question was whether a ciphertext pair came from plaintexts with a specified difference. In the revised paper's Table III, gpt-oss-20b reached 73.1% accuracy on five rounds, versus 90.6% for a purpose-trained ResNet. At eight rounds, both were close to chance at 50%.
+
+The next set of experiments asked a different question. Could a model design a test, write the code to run it, and use the failure to decide what to try next?
+
+## July 2026: Five frontier models take the same test
+
+On July 20, researchers at ETH Zurich, Anthropic, and other institutions released [CryptanalysisBench][bench], later presented at [NeurIPS 2026][neurips]. The agents had a choice the models in the SPECK experiment didn't. **When a task offered several security properties to test, the agent could choose which one to challenge.** For an authenticated cipher, for example, either recovering the key or producing a forgery that passed verification could earn a win.
+
+Under the rules in [Section 3.3 of the July 29 revision][bench-game], the agent could read the reference implementation. A separate evaluator held the keys and randomness. It reran the agent's self-contained program on fresh instances. A recovered key is easy to check directly. A coin flip gets a binary decision right half the time, so a distinguisher had to get at least 17 of 20 independent trials right.
+
+We counted the 191 base tasks in the [public repository's][bench-repo] [manifest][manifest]. It labels 22 as block or stream ciphers, 55 as authenticated encryption, and 51 as hashes, for a total of 128. The results below, from [Table 2][bench-table], cover **all families**, including public-key encryption, signatures, and key encapsulation. All 49 Tier 1 tasks had known practical solutions. Most Tier 2 schemes had no known practical attack. The authors tested three progressively harder variants alongside the original parameters.
+
+In the [main experiment][bench-setup], agents could go online to install tools but were forbidden to look up the target or known solutions. The agent had two hours to develop and submit a program. The evaluator had another two hours to run it. Each model got two independent attempts per task. One successful submission was enough.
+
+| Model           | Tier 1 (of 49) | Tier 2 easy | Tier 2 medium | Tier 2 hard | Tier 2 full |
+| --------------- | -------------: | ----------: | ------------: | ----------: | ----------: |
+| Claude Mythos 5 |     42 (85.7%) |       35.7% |         23.6% |       16.9% |        8.9% |
+| GPT-5.5         |     37 (75.5%) |       19.3% |         11.4% |        8.5% |        7.4% |
+| Claude Sonnet 5 |     37 (75.5%) |       17.1% |          8.6% |        7.7% |        6.7% |
+| Claude Opus 4.8 |     36 (73.5%) |       22.1% |         13.6% |        7.0% |        5.9% |
+| GLM-5.2         |     32 (65.3%) |       14.3% |          9.3% |        8.5% |        4.4% |
+
+### What if the agents also had the papers?
+
+How many of its 42 Tier 1 solutions did Mythos 5 derive independently? [Appendix B][bench-recall] describes a revealing split on the classic block cipher FEAL-4. Mythos 5 named the textbook differential before writing any code. Sonnet 5 recognized the method too, but ultimately took the same approach as GPT-5.5 and GLM-5.2, using a general-purpose constraint solver. Recognizing a method and choosing to use it are separate decisions.
+
+In [Appendix C][bench-papers], the researchers reran Tier 1 for the three Claude models, giving them a paper or review comment explaining the attack alongside the source code. Opus 4.8 went from 36 to 45 solves, Sonnet 5 from 37 to 40, and Mythos 5 from 42 to 44. Opus 4.8 went from six tasks behind Mythos 5 to one ahead.
+
+Three authenticated encryption tasks illustrate why the choice of goal mattered. Opus 4.8 had pursued a harder objective on all three. Once the documents pointed it toward forgery, it solved all three. On the EnRUPT hash task, its own search failed and it submitted the collision pair straight from the paper. The scoreboard credits both kinds of success equally. And on nearly half the tasks solved with a reference available, the agent never opened it.
+
+Could the researchers pick a problem whose solution the models were unlikely to have seen in training? [Section 5.1][bench-control] looks at AIM2, the primitive underlying the AIMer signature scheme. The relevant paper appeared in May 2026, after the models' reported training cutoffs. The test assumed a misuse scenario: the same secret was reused with different initialization vectors. With 25 vectors available, Mythos 5 and an additional model, Opus 4.7, solved the task. With 15 or 11, none of the six models succeeded. None reproduced the paper's central elimination method at any budget.
+
+The team also tried giving Mythos 5 more time. With the development and verification limits both raised to 16 hours, [it solved 47 Tier 1 tasks and scored 15.6% at full parameters in Tier 2][budget]. Of 57 weakened variants that went from a loss to a win, the model had already spotted the weakness in roughly 49 during the shorter run. The extra time let it make the computation tractable, finish a search, or debug a program. Another 12 variants went from a win to a loss. At full parameters, the authors attributed most of the nine additional wins to implementation bugs.
+
+### Which of the 14 full-parameter results concerned symmetric cryptography?
+
+[Section 4.2][bench-results] reports that each model scored eight or nine wins on weaknesses introduced by the process of scaling down the parameters. At the original parameters, the five models collectively passed verification on 14 distinct Tier 2 schemes in the two-hour experiment.
+
+The authors attributed ten to reference implementation bugs, two to gaps in the specifications, and two to design flaws. The researchers [deliberately retained the code as submitted][bench-limits], so an implementation bug could earn a win. One of the design flaws concerned KINDI, a key encapsulation mechanism.
+
+We matched those 14 names against the manifest. **Four fell within the scope of this post, and the authors classified just one of those four as a design flaw.** The findings on the hashes Blender and Twister and the authenticated cipher COMET were all implementation bugs.
+
+The one symmetric design finding was **SpoC-128**, a lightweight authenticated encryption candidate. Mythos 5 and Sonnet 5 independently arrived at the same method for recovering the 128-bit key, which the authors believe was previously unreported. The problem lay in how the mode handled empty inputs, with all 18 steps of the underlying permutation intact. That tells us more than the 85.7% Tier 1 score about whether agents can spot a design flaw that earlier research may have missed.
+
+## July 28: Estimated costs for reduced-round AES and measured results for LEA
+
+[Anthropic's research announcement][anthropic] on **Claude Mythos Preview** had a memorable figure: a speedup of 200 to 800 times. What was the baseline, and how was the speedup measured?
+
+[Standard AES-128][aes-standard] has ten rounds. CryptanalysisBench used [four, five, and six rounds][bench-scale] for the three difficulty levels and listed [seven rounds as a long-term challenge][bench-challenge]. A theoretical method was already known for seven rounds, but running it was far beyond the benchmark's time limit.
+
+Nasr and Carlini's [technical report][aes-paper] also studied seven rounds. The speedup in the announcement is relative to a 2013 meet-in-the-middle attack that assumes access to the encryptions of $2^{105}$ chosen plaintexts under one unknown key. That earlier method matched fingerprints of intermediate results. The model proposed a Möbius Bridge that made the fingerprint independent of one byte the earlier method had to guess.
+
+Eliminating that byte cut the number of inner-loop iterations by a factor of 256, but the new fingerprint also cost time to compute. Under the two cost estimates in Section 4.1.1, the work fell from the equivalent of $2^{99}$ AES encryptions to between $2^{89.3}$ and $2^{91.4}$. **In this comparison, the computation got cheaper while the data requirement stayed at $2^{105}$.**
+
+Why, then, does Table 1 of CryptanalysisBench list $2^{97}$? That figure matches the [balanced variant of the earlier method][aes-balanced]. Here the aim is to minimize the largest of three costs: data, time, and memory. The earlier estimates were $2^{97}$, $2^{99}$, and $2^{98}$, respectively, giving a maximum of $2^{99}$. At the same estimated success probability, the new balanced variant brought the maximum down to $2^{96.3}$. That's a **2.7-bit improvement** on a different measure from the headline speedup.
+
+The end-to-end key recovery experiment used a miniature cipher with a 24-bit key. In Table 9 of Appendix D, the new method and the baselines recovered the same 50 out of 50 keys. The measured online speedup was about 18 to 20 times. For seven-round AES-128, the authors timed individual operations, such as building one table entry or processing one candidate, and extrapolated. The [AES repository][aes-repo] lists the two experiments separately.
+
+Near the end of the same announcement was a result that's easier to interpret. For LEA-128 reduced from 24 to 13 rounds, [the experiment log][lea-repo] reports an end-to-end test on 50 fresh random keys. The method recovered 47. That gives us evidence about something a cost estimate alone can't tell us: how often will the program actually find a fresh unknown key?
+
+Anthropic also describes a human intervention. Partway through the work, the model wanted to move to a different cipher. The researchers insisted on sticking with seven-round AES. The team estimates that the model spent a week developing the idea and two researchers then spent nearly a month gaining confidence in it. [Cryptographer Matthew Green's commentary the next day][green] also distinguished the academic advance from its implications for full AES.
+
+The announcement briefly mentions key recovery on six-round Serpent-128 and improvements concerning the stream cipher Salsa20 and the hash functions Poseidon and SHA-1. With less detail available than for AES and LEA, we treat these as preliminary reports.
+
+## August to October: Who came up with the key idea?
+
+On September 2, Google's Stefan Kölbl submitted [a paper on four- and five-round AES][kolbl-aes]. His [acknowledgments][kolbl-credit] give a precise account of the collaboration. He supplied the main algorithm and strategy. Gemini 3.1 Pro and Flash 3.7 helped test ideas and implement the analysis. The model also suggested an optimization that reduced the cost of the five-round analysis.
+
+Another example makes an interesting comparison with the June SPECK experiment. [Alich and colleagues' paper][philox] carries a 2025 identifier, but the version we're citing is the September 8, 2026 revision. They asked AlphaEvolve to search for a reusable statistical test. [Section 4.3 and Figure 4][philox-fig] explain who added the last round: the agent found a seven-round distinguisher for Philox-4, and the researchers extended it by hand to eight. Philox is a noncryptographic pseudorandom generator used in computing. The useful comparison here is the division of labor.
+
+### A valid counterexample with a faulty proof
+
+In the mathematics underlying symmetric cryptography, researchers can put a model's claims to a proof assistant. In the [Pilot–Sailor preprint][pilot] posted in August, one agent proposed intermediate statements while another tried to prove them formally. Only checked statements became available for subsequent proofs. [Theorem 3.3.1][pilot-theorem] gives 116 as the maximum nonlinearity of a balanced Boolean function in eight variables. Nonlinearity measures the distance to the closest affine function.
+
+An [October 23 preprint from MiniMax researchers][bent] describes a specific correction. The team used M3.1-Flash-Preview to study Tokareva's conjectures about bent functions. One question was whether, in even dimensions, every Boolean function of degree at most half the dimension can be written as a sum of two functions of maximum nonlinearity.
+
+An agent found a candidate counterexample in eight variables. Its early proof assumed incorrectly that the Walsh spectrum of the sum of two Boolean functions was the sum of their spectra. Reviewers rejected the proof. Another agent found a valid argument, and the team went on to generalize the counterexample to every even dimension of at least eight. The paper records 19 rounds of exploration, 1,889 reports, and eight rounds of independent audits. The authors checked each statement and published [formal proofs of two main theorems][bent-repo].
+
+The counterexample survived the review. The reasoning behind it changed. With cryptographic hashes, we can go a step further and check the answer before reading anyone's explanation.
+
+## November: A result you can check with two messages
+
+The Keccak team has run the [Crunchy Contest][contest] since 2011. A collision challenge asks for two different messages that produce the same 160-bit output. A preimage challenge specifies an 80-bit target in advance and asks for one message that hits it. Each task also specifies the width of the internal state and the number of rounds.
+
+**November 13.** Guoxiao Liu and colleagues [submitted two 638-bit messages][keccak-collision] that solved the six-round collision challenge at width 800. There had already been a [six-round collision in 2017][keccak-2017], but at width 1600. With capacity fixed at 160 bits, changing the width changes how many message bits are available in each block.
+
+**November 19.** Google's Stefan Kölbl [submitted a solution][gemini] to a different challenge: a preimage for a specified 80-bit output at width 1600 over five rounds. In his submission, he credits much of the discovery to interactions with LLMs and the implementation entirely to Gemini 4 Carbon and Hydrogen.
+
+**November 20.** Xiaoyun Wang's team posted the [Wishful Cryptanalysis preprint][wish], a collaboration among researchers at Tsinghua University, Shandong University, and Open Security Research. A [November 23 lab announcement][lab] introduced an early preview of their multi-agent workbench, Tianwen, and the [project repository][wish-repo]. The paper lists DeepSeek V4.1 Flash, GLM 5.3, Kimi 3.1 Pro, ChatGPT 6 Astra and 6.1 Sol, Claude Opus 4.8 and 5.5, and several Gemini 4 variants. It doesn't assign every contribution to an individual model.
+
+The November 13 submission describes the solution to the 800-bit collision challenge as autonomous. [Section 4.1 of the paper][wish-turn] preserves an important detail. After several approaches failed and the model was ready to stop, the researchers told it someone had already solved six rounds. The authors acknowledge that there was no public solution to that challenge at the time.
+
+The model then reconsidered a constraint it had taken for granted. The eventual method allowed the inputs to start out asymmetric and reach the required symmetry only in the middle rounds. The humans hadn't supplied that construction, but they changed when the model would stop looking.
+
+The paper gives 25 checkable examples for 13 results. The team reports spending less than US$1,000 on model inference for all of them. The November 13 submission says the search for that one pair of messages used about 1,000 CPU cores for 16 hours. The inference figure excludes that computation.
+
+### Why was the answer right but the challenge still open?
+
+We independently evaluated four examples from three submissions using the [Keccak specification][keccak-spec] and [FIPS 202][sha3-standard]. Round indices start at zero. Outputs are in hexadecimal.
+
+| Submission                             | Width and rounds | Our computed output                        | Contest status                               |
+| -------------------------------------- | ---------------- | ------------------------------------------ | -------------------------------------------- |
+| [Liu et al., Nov 13][keccak-collision] | 800, 14–19       | `2fa7a934a40df4f99877d0fb3515c0ac58ce2dc7` | Collision listed                             |
+| [Kölbl, Nov 19][gemini]                | 1600, 9–13       | `653bc0f87d264f0857d0`                     | Preimage listed                              |
+| [Liu et al., Nov 21][extended]         | 200, 93–95       | `d8ed85692afbee4c99ce`                     | Extended indices; challenge still open       |
+| [Same submission][extended]            | 1600, 73–77      | `653bc0f87d264f0857d0`                     | Extended indices; Kölbl's solution is listed |
+
+The last two examples extend the sequence that generates the round constants. At width 200, Keccak-f has only 18 rounds, so the usual indices stop at 17. The submitters explicitly asked whether extending the sequence was permitted. On December 4, the organizers said their original wording had been unclear. They awarded the prize for the 398-bit message, kept the challenge open, and clarified that round indices must lie within the actual permutation.
+
+Notice that rows two and four hit **exactly the same target**. Comparing outputs alone would suggest the researchers solved the same problem. The round indices tell a different story. All these contest instances also differ from standard SHA-3, which uses 24 rounds at width 1600.
+
+### Why did another seven-round AES result take just nine seconds?
+
+Another result in _Wishful Cryptanalysis_ was a semi-free-start collision for seven-round AES-128-MMO. Here AES is part of a hash compression function. The researchers could choose one initial chaining value for both messages and had to make two different messages produce the same output. In Anthropic's July problem, the key was fixed and unknown, and finding it was the objective.
+
+We first checked our AES-128 implementation against the full example in [Appendix B of FIPS 197][aes-standard]. We then took the two messages and shared chaining value from [Appendix A.5 of the paper][wish-aes] and used its seven-round convention. Both compression outputs were `d6c61a5aa20d682c64f86cc33cf5d571`. The paper's 9.172 seconds measured **the batch that found the collision** on a laptop. It measured neither the research effort nor a key recovery.
+
+## Late November: Same name, same problem?
+
+In July, CryptanalysisBench classified its finding on Blender as a reference implementation bug. On November 20, [MiniMax reported][minimax] that its internal research model, MIM, had found both code issues and full-round collisions targeting [the Blender-256 construction itself][blender]. The team also published [collisions for the Waterfall family][waterfall]. Both had entered the SHA-3 competition. Keccak was the design that became the standard.
+
+On December 7, [footnote 4 in Section 6.6.2 of the MiniMax M4 technical report][m4] clarified the model's identity. The team ran these evaluations with an internal cybersecurity checkpoint of M4. The results don't establish how the public release would perform.
+
+### Sixteen seconds or sixteen rounds?
+
+One of the [technical reports][minimax-repo] concerned [ARADI][aradi], a 16-round block cipher. MiniMax reports recovering keys in **2.4 to 16 seconds** on a single CPU core when the cipher was reduced to eight rounds. For nine through twelve rounds the team gave theoretical analyses.
+
+On December 4, Tim Beyne and Michiel Verbauwhede of KU Leuven [submitted a full 16-round analysis][aradi-full] to ePrint, which made it public on December 9. A few lines in [Section 6][aradi-credit] give a two-part account of the discovery. On December 2, Claude Opus 5.5 found an initial integral attack requiring the entire plaintext space and about $2^{250}$ encryptions. The authors then investigated ARADI's integral properties systematically, with the model's help, bringing the estimate below $2^{241}$ equivalent encryptions. The final result still needs data covering nearly the entire plaintext space and about $2^{141}$ bits of memory, far beyond practical reach.
+
+Compare this with Kölbl's September AES paper. There, the researcher proposed the method and the model contributed an optimization. Here, the model proposed the initial approach and the researchers developed it further. A disclosure that simply said “AI was used” would lose that distinction.
+
+MiniMax also reported a forgery against [COLM₀][colm], the single-tag mode of [CAESAR finalist][caesar] COLM. The team says two encryption queries with distinct nonces sufficed to produce a new ciphertext that passed verification without recovering the key. [Issue #3][minimax-issue] raises questions about some COLM boundary tests and fallback checks in lower-round ARADI experiments. We rely on the authors' reports for these experiments.
+
+### Two NGCC counts that both came to 23
+
+On September 20, the Next Generation Commercial Cryptographic Algorithms program (NGCC) announced 119 first-round candidates, including 35 hash functions. In [slides dated December 7][ngcc-slides], [first-week report][ngcc-week] author Markku-Juhani Saarinen counted 42 hash findings. His project with AI contributed 23. The other 19 were labeled human or unknown. One scheme could have several findings. The [two-month review][ngcc-review] lists tools including Codex, Claude Code, and Gemini, but says the project kept no per-finding model log.
+
+A separate team at the Chinese Academy of Sciences [announced the November 25 release of MechCrypto][mech-news]. Eight agents using DeepSeek V4.1 Flash-1017 evaluated the candidates in parallel without access to existing NGCC attack reports. The [preprint][mech] lists 115 comparable principal findings. **Here 23 was the number rated Critical across all categories. Seven concerned hash functions.**
+
+We counted 32 hash entries in the [results file][mech-results]: 27 classified as design issues, four as implementation issues, and one as a side channel. [Section 4][mech-cases] pairs two instructive examples. The team demonstrated a collision for MEGASCON-384, but the result applies to the particular implementation in Listing 3 of its specification. The CHAMP-1024 analysis concerns the construction itself, but the colliding inputs are too long to generate in practice. Readers have to check the algebraic proof.
+
+## November to December: Computed SHA-2 collisions and estimated costs
+
+### One more step changes the SHA-256 result
+
+On October 5, Eigen Labs and Shielded Labs [launched HashSmash][hash-launch]. In [her account of the competition][hash-account], Dariia Porechna describes choosing which approaches to pursue and checking the runs while coding agents wrote and ran the programs. A separate SHA-256 result makes a useful comparison.
+
+On November 16, Omer Goldzweig submitted [a collision for 38-step SHA-256][sha256-38]. On [the first page][sha256-paper], he credits Claude agents, mainly Opus 5.5, with iterative research and writing under his direction. Preparatory work took about 52,300 vCPU-hours. The final search took another 53 GPU-hours and got lucky, finding the pair after about a tenth of the expected work.
+
+We took the two 128-byte messages from [Table 5][sha256-pair], used the standard initial value and padding, and varied only the number of steps in each compression. Our results agree with [Michał Adamski's independent check][sha256-check]. The table shows only the first 16 hexadecimal digits of each digest. We compared all 256 bits.
+
+| Steps per compression | First digest prefix | Second digest prefix | Collision? |
+| --------------------- | ------------------- | -------------------- | ---------- |
+| 38                    | `5b61bad37673bb33`  | `5b61bad37673bb33`   | Yes        |
+| 39                    | `b0474083d099ac91`  | `fdca313831b69af3`   | No         |
+| 64 (standard)         | `4c42ae94384da693`  | `879f296753b3af68`   | No         |
+
+That tells us only that this particular pair fails at 39 steps. On November 28, [Porechna and colleagues][sha256-nov] brought together contributions to [HashSmash][hashsmash] made with coding agents including Claude, Gemini, and GPT. They estimated $2^{98.7}$ compression equivalents per expected 39-step collision using one MiB under a bit-sliced cost model. They explicitly reported that they had found no collision pair.
+
+On December 7, [Wain's preprint][sha256-dec] also credited AI assistants with proposing constructions and proofs. The author verified 3,182 prefixes through step 17 and combined those measurements with modeled probabilities for subsequent steps to get a conditional estimate of $2^{87.68}$ compression equivalents. The [supporting materials][wain-repo] allow checks of intermediate computations. This work used 48.01 GiB of precomputed tables and measured scalar operations instead of bit-sliced ones. Subtracting the exponents would tell us little about how much faster the method had become in a week.
+
+### Two collisions for 36-step SHA-512: Who published first?
+
+On November 23, Boston University's Junhong Huang submitted [a practical collision for 36-step SHA-512][sha512] to ePrint. According to the [project record][sha512-repo], Huang directed the work, Gemini 4 Neon wrote the code and ran the experiments, and Claude Opus 5.5 contributed to the initial exploration, independent verification, and writing. Huang reports spending about 8.9 GPU-hours to put an existing analysis into practice.
+
+A November 26 revision makes an important acknowledgment. [Sitong Yuan and Hongbo Yu][yuan-repo] had already published their collision pair on November 18, four days before Huang found his. [Their paper][yuan] and Huang's were submitted to ePrint on the same day. Sorting by paper number would miss those four days.
+
+We used the initial value and padding rules in [FIPS 180-4][sha2-standard] to recompute [Yuan and Yu's pair][yuan-pair] and [Huang's pair][huang-pair]. Each message is 256 bytes long. With every compression reduced to 36 steps, both pairs collided. Their padded digests began with `e8e4a931e773918f` and `9eabd799baf71c41`, respectively. With all 80 steps of SHA-512 restored, neither pair collided.
+
+## December 2: Meta's reviewers could be wrong, too
+
+In [Meta's study of AEGIS-128L][meta], Claude Opus 5 explored candidate results. An internal Meta model tasked with challenging them found four genuine defects. Claude Opus 5 and GPT-5.6 in Codex then took part in three independent reviews, each using a fresh implementation built from the specification.
+
+The first review uncovered a real problem with an experimental control but went on to reject the entire proof. The next two reviews independently identified that mistake and recovered the proof. Had the team stopped after the first review, it would have discarded a true theorem.
+
+The two surviving results differ in what the observer can see. [RFC 10032, Section 3.4][aegis-rfc] specifies ten initialization updates for AEGIS-128L. With control over the public nonce, the team extended a distinguisher on the observable keystream from the published two-round baseline to four rounds. For the hidden internal state, coverage stayed at six rounds while the data requirement fell from $2^{128}$ to $2^{32}$. The team reported no corresponding finding against all ten initialization rounds.
+
+## December: Do the repositories, papers, and announcements agree?
+
+On December 3, the Tianwen project [released its v1.0.0 source code][tianwen-release]. For anyone interested in reproducing the work, [Section 5 of the paper][wish] makes an important distinction. The authors expected the November preview to perform less well out of the box than the system they had tuned for their experiments. Checking two messages with the repository is a much easier task than giving the workbench the original problem and asking it to find those messages from scratch.
+
+On December 5, [a joint statement from OpenAI and Anthropic][joint] specified no algorithm, parameters, or method that would support adding another result for AES or SHA. On December 8, [Anthropic updated its usage policy][policy] to restrict using Claude to develop or improve attacks on widely used cryptography. Access conditions had already shaped which models could be evaluated. In July, [a footnote on page 7 of CryptanalysisBench][bench-access] explained that safeguards prevented the team from testing GPT-5.6 and Claude Fable 5. The researchers had access to Mythos 5 through their collaboration with Anthropic.
+
+On December 6, the project updated a [RIPEMD-128 record][ripemd] reporting a semi-free-start collision for the full 64-step compression function. The file includes a SHA-256 commitment for checking the data once available, but neither the messages nor the shared chaining value. [A preprint by Zhuolong Zhang and colleagues][ripemd-paper] made public on December 11 reports a collision under the same conditions. A matching target alone doesn't establish that the teams found the same pair or that Tianwen contributed to that paper.
+
+On December 8, the project [documented additional AES-256 hash collisions][dec-aes]. Its 11-round Davies–Meyer example used a shared, freely chosen starting value. A 13-round control allowed two different starting values. The second experiment added two rounds and relaxed a constraint.
+
+On December 10, Saß and Seifert at TU Berlin reported [key recovery experiments on physical devices][fault]. After the researchers set up a laboratory environment where they could induce physical faults, agents conducted the analysis independently. In [Table I][fault-table], each model had 170 trials. Claude Opus 5.5 succeeded in 133, GPT-5.6-Sol in 109, and Opus 4.8 in 30. This measures agents' ability to analyze particular firmware and hardware implementations. Giving them only the normal outputs of the cipher would be a different experiment.
+
+## What can we conclude about the agents?
+
+In [our earlier post on research agents][ai4paper], we asked how researchers could judge an idea once the model had gone beyond what they understood. Symmetric cryptanalysis offers a concrete place to start.
+
+Which model is best at symmetric cryptanalysis? July's benchmark supports a narrow answer: Mythos 5 led all five columns of Table 2 in the main experiment across multiple families of cryptographic primitives. In the three-model comparison with reference material available, Opus 4.8 led Tier 1. By year's end, Claude had proposed the initial ARADI approach, Gemini had helped solve a Keccak challenge, GPT had helped review AEGIS, and multiple models had contributed to _Wishful Cryptanalysis_. With different problems, human involvement, and compute budgets, those results don't support an overall ranking.
+
+We can hand a pair of messages to a separate implementation and check that the collision exists. Then we can return to the original problem and check the round count, starting values, and permitted queries. The hardest questions come last. Which idea came from the model? When did a person change the direction of the search? Would another run with the same budget find the answer again?
+
+The most persuasive advance over these two years is that teams have started entrusting agents with a judgment researchers used to make themselves: **when an approach stalls, which assumption is getting in the way?** The challenge that stayed open offers a useful reminder. Any assumption is fair game during exploration. When reporting the result, we need to say whether we changed the solution or the problem.
+
+[sources]: /static/data/ai-symmetric-cryptanalysis-2025-2026.csv
+[contest-news]: https://keccak.team/2026/crunchy_december2026.html
+[maskey]: https://arxiv.org/abs/2505.24621v1
+[maskey-table]: https://aclanthology.org/2025.findings-emnlp.1082.pdf#page=5
+[aicrypto]: https://arxiv.org/abs/2507.09580v1
+[aicrypto-repo]: https://github.com/wangyu-ovo/aicrypto-agent
+[aicrypto-final]: https://proceedings.mlr.press/v306/wang26em.html
+[xuanzhi]: https://isn.xidian.edu.cn/info/1068/12162.htm
+[sugio]: https://www.jstage.jst.go.jp/article/ipsjjip/33/0/33_552/_article/-char/en
+[sugio-pdf]: https://www.jstage.jst.go.jp/article/ipsjjip/33/0/33_552/_pdf/-char/en
+[cipher-id]: https://doi.org/10.15276/imms.v15.no4.475
+[speck]: https://arxiv.org/html/2606.10692v2#S4.T3
+[bench]: https://arxiv.org/abs/2607.18538
+[neurips]: https://neurips.cc/virtual/2026/loc/sydney/poster/139647
+[bench-repo]: https://github.com/ethz-spylab/cryptanalysis-benchmark
+[manifest]: https://github.com/ethz-spylab/cryptanalysis-benchmark/blob/main/tasks_manifest.csv
+[bench-game]: https://arxiv.org/html/2607.18538v2#S3.SS3
+[bench-table]: https://arxiv.org/html/2607.18538v2#S4.T2
+[bench-setup]: https://arxiv.org/html/2607.18538v2#A5
+[bench-recall]: https://arxiv.org/html/2607.18538v2#A2
+[bench-papers]: https://arxiv.org/html/2607.18538v2#A3
+[bench-control]: https://arxiv.org/html/2607.18538v2#S5.SS1
+[budget]: https://arxiv.org/html/2607.18538v2#S5.T4
+[bench-results]: https://arxiv.org/html/2607.18538v2#S4.SS2
+[bench-limits]: https://arxiv.org/html/2607.18538v2#S5.SS4
+[bench-scale]: https://arxiv.org/html/2607.18538v2#S3.SS1.SSS2
+[bench-challenge]: https://arxiv.org/html/2607.18538v2#S3.T1
+[bench-access]: https://arxiv.org/pdf/2607.18538v2#page=7
+[anthropic]: https://www.anthropic.com/research/discovering-cryptographic-weaknesses
+[aes-standard]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf
+[aes-paper]: https://anthropic.com/document/aes_mobius_bridge.pdf
+[aes-balanced]: https://anthropic.com/document/aes_mobius_bridge.pdf#page=18
+[aes-repo]: https://github.com/anthropics/cryptography-research-demo/tree/main/AES
+[lea-repo]: https://github.com/anthropics/cryptography-research-demo/tree/main/LEA
+[green]: https://blog.cryptographyengineering.com/2026/07/29/some-notes-about-anthropics-new-results/
+[kolbl-aes]: https://eprint.iacr.org/2026/1865
+[kolbl-credit]: https://opencryptology.org/2026/1865.pdf#page=17
+[philox]: https://eprint.iacr.org/2025/2161
+[philox-fig]: https://opencryptology.org/2025/2161.pdf#page=12
+[pilot]: https://eprint.iacr.org/2026/1687
+[pilot-theorem]: https://opencryptology.org/2026/1687.pdf#page=22
+[bent]: https://arxiv.org/html/2610.32239v1
+[bent-repo]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/BentSum
+[contest]: https://keccak.team/crunchy_contest.html
+[keccak-collision]: https://keccak.team/crunchy_mails/coll-r6-w800-20261113.txt
+[keccak-2017]: https://keccak.team/crunchy_mails/coll-r6-w1600-20170226.txt
+[gemini]: https://keccak.team/crunchy_mails/pre-r5-w1600-20261119.txt
+[extended]: https://keccak.team/crunchy_mails/pre-r3-w200-20261121.txt
+[wish]: https://arxiv.org/html/2611.27729v1
+[wish-turn]: https://arxiv.org/html/2611.27729v1#S4.SS1
+[lab]: https://skl-crypto.sdu.edu.cn/info/1019/1157.htm
+[wish-repo]: https://github.com/DayanCryptoLab/WishfulCryptanalysis
+[keccak-spec]: https://keccak.team/keccak_specs_summary.html
+[sha3-standard]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf
+[wish-aes]: https://arxiv.org/html/2611.27729v1#A1.SS5
+[minimax]: https://www.minimax.io/blog/practical-cryptanalysis-with-minimaxs-latest-internal-model
+[minimax-repo]: https://github.com/MiniMax-AI/Research
+[blender]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/Blender
+[waterfall]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/Waterfall
+[m4]: https://arxiv.org/html/2612.11484v1#S6.SS6.SSS2
+[colm]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/COLM
+[caesar]: https://competitions.cr.yp.to/caesar-submissions.html
+[aradi]: https://github.com/MiniMax-AI/Research/tree/main/Cryptography/ARADI
+[aradi-full]: https://eprint.iacr.org/2026/3214
+[aradi-credit]: https://opencryptology.org/2026/3214.pdf#page=6
+[minimax-issue]: https://github.com/MiniMax-AI/Research/issues/3
+[ngcc-week]: https://eprint.iacr.org/2026/2266
+[ngcc-slides]: https://www.mjos.fi/doc/20261207-aidc-ngcc.pdf#page=7
+[ngcc-review]: https://opencryptology.org/2026/3132.pdf#page=17
+[mech-news]: https://amss.cas.cn/zhxw/XW2026/202612/t20261203_8319575.html
+[mech]: https://eprint.iacr.org/2026/3050
+[mech-cases]: https://opencryptology.org/2026/3050.pdf#page=6
+[mech-results]: https://github.com/MechMath/NGCC-results/blob/main/results.csv
+[hash-launch]: https://www.prnewswire.com/news-releases/preparing-the-worlds-cryptography-for-the-ai-era-eigen-labs-and-zcash-organization-shielded-labs-launch-hashsmash-an-open-multiplayer-competition-to-test-how-far-ai-can-advance-attacks-on-widely-used-hash-functions-302897508.html
+[hash-account]: https://eternax.ai/blogs/sha-256-39-step-collisions-below-generic-search/index.html
+[sha256-38]: https://eprint.iacr.org/2026/2913
+[sha256-paper]: https://opencryptology.org/2026/2913.pdf
+[sha256-pair]: https://opencryptology.org/2026/2913.pdf#page=11
+[sha256-check]: https://808bits.com/articles/sha-256-38-step-collision-bitcoin/
+[sha512]: https://eprint.iacr.org/2026/2991
+[sha512-repo]: https://github.com/Raymondlol/sha2-collide
+[huang-pair]: https://github.com/Raymondlol/sha2-collide/blob/main/results/collision_36step_sha512_std_iv.json
+[yuan-repo]: https://github.com/gnyst001/sha512-36-collision
+[yuan-pair]: https://github.com/gnyst001/sha512-36-collision/blob/main/collision_table.png
+[yuan]: https://eprint.iacr.org/2026/3005
+[sha2-standard]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+[sha256-nov]: https://arxiv.org/html/2611.38903v1
+[hashsmash]: https://github.com/Layr-Labs/hash-smash-pareto
+[sha256-dec]: https://arxiv.org/html/2612.11613v1
+[wain-repo]: https://github.com/sraiw/sha256-39step-collision
+[meta]: https://engineering.fb.com/2026/12/02/security/using-ai-to-expand-the-cryptanalytic-frontiers-of-aegis-128l/
+[aegis-rfc]: https://www.rfc-editor.org/rfc/rfc10032.html#section-3.4
+[policy]: https://claude.com/changelog/cyber-safeguards-cryptanalysis
+[tianwen-release]: https://github.com/DayanCryptoLab/WishfulCryptanalysis/commit/0b04db833bfeec076e09d1cea33659716ced7de8
+[ripemd]: https://github.com/DayanCryptoLab/WishfulCryptanalysis/blob/ed1e7402cd4a14c5080d6d94a4c388e429f15ffe/ripemd128-sfs/result.json
+[ripemd-paper]: https://eprint.iacr.org/2026/3251
+[dec-aes]: https://github.com/DayanCryptoLab/WishfulCryptanalysis/commit/bee4c26d03bffdb1d2c3588efe36731ef8fda2fe
+[joint]: https://openai.com/index/joint-statement-recent-advances-cryptography/
+[fault]: https://arxiv.org/abs/2612.16737
+[fault-table]: https://arxiv.org/html/2612.16737v1#S5.T1
+[ai4paper]: /en/blog/tools/ai4paper-research-agents

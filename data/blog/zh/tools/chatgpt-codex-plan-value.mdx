@@ -1,0 +1,161 @@
+---
+title: 'GPT-6.3 Astra 周用量增至约 3 倍，现在值得订 ChatGPT Plus 吗？'
+date: '2026-12-15'
+tags: ['chatgpt', 'codex', 'pricing', 'token', 'ai-agent']
+draft: true
+summary: '在 Codex 里用 GPT-6.3 Astra，周用量约为上一代的 3 倍，Plus 的 5 小时限额没变。我们对比了 20、100、200 美元三档套餐，还用自己的 Pro 100 跑了 2,549 万个 token。此时，周额度还剩 98%。'
+locale: zh
+translationKey: tools-chatgpt-codex-plan-value
+---
+
+<BilibiliVideo bvid="BV1n8UKzoEhp" />
+
+[在 Bilibili 上观看视频](https://www.bilibili.com/video/BV1n8UKzoEhp/)
+
+如果你之前用 Codex 写代码，一周刚过半就用完了 Astra 的周额度，**现在值得再试一个月 ChatGPT Plus**。
+
+12 月 11 日，[OpenAI 发布了 GPT-6.3 Astra][launch]。同样每月 20 美元，在 Codex 里用标准速度，**GPT-6.3 Astra 的周用量约为 GPT-6.2 Astra 的 3 倍**。不过，[Plus 的 5 小时限额没变][weekly]。
+
+<TOCInline fromHeading={1} toHeading={2} toc={props.toc} />
+
+---
+
+## 三倍用量只是首发优惠吗？
+
+**三倍周用量会在 GPT-6.3 Astra 上长期保留。** 发布时的[额外重置][launch-reset]才是一次性的。12 月 13 日，OpenAI 的 Thibault Sottiaux [在 X 上确认][permanent]：
+
+> The 3X is permanent on GPT-6.3 Astra.
+
+按 [OpenAI 帮助中心][included]的说明，Plus、Pro 和包含 Work 与 Codex 用量的 Business 席位都适用。套餐总额度没变，换成新一代 Astra，同一份周额度能用得更久。
+
+右图里，SemiAnalysis 用同一档 Pro 200 比较了两代 Astra。两者的 API 单价相同，用满一个月，估算的 API 费用从 GPT-6.2 Astra 的 3,538 美元升到 GPT-6.3 Astra 的 10,474 美元，约为原来的 **2.96 倍**。
+
+[<Image
+  src="/static/images/semianalysis-codex-plans-and-models-2026-12.webp"
+  alt="SemiAnalysis 对比图：左图中 GPT-6.2 Sol 在 Plus、Pro 100、Pro 200 和 Pro 500 上分别为 9.3、21.8、22.4 和 22.4 倍；右图中 Pro 200 跑 GPT-6.2 Astra 为 17.7 倍，跑 GPT-6.3 Astra 为 52.4 倍"
+  width={2196}
+  height={1350}
+  className="h-auto w-full cursor-zoom-in"
+/>](/static/images/semianalysis-codex-plans-and-models-2026-12.webp)
+
+_图源：SemiAnalysis [12 月 3 日的套餐对比][semi-tiers]（左）和 [12 月 14 日的视频截图][semi]（右）。绿色代表 ChatGPT，点击图片可放大。_
+
+## 20、100、200 美元，选哪一档？
+
+**Plus（20 美元/月）**：第一次用 Codex，建议从这里开始。已经订了 Plus 的话，先把模型换成 GPT-6.3 Astra，照平时的节奏写一周代码，看看周额度还够不够。
+
+**Pro 100（100 美元/月）**：换了模型，Plus 的周额度仍然不够，或者经常写到一半就碰到 5 小时限额，可以考虑这档。[三档 Pro][pro] 的共享额度目前都只有周限额。
+
+**Pro 200（200 美元/月）**：换到新一代 Astra 后，如果 Pro 100 的周额度仍经常提前用完，再考虑这一档。
+
+从 Pro 100 升到 Pro 200，每美元能买到更多用量吗？左图的绿色折线给了一个参照。用 GPT-6.2 Sol，Plus、Pro 100 和 Pro 200 用满后，折合的 API 费用分别是月费的 9.3、21.8 和 22.4 倍。后两档月费相差一倍，每美元换到的用量只差约 2.8%。
+
+## 用满一个月的 Astra，折合多少 API 费用？
+
+10 月[试用 OpenCode Go][go]时，我们猜 GPT 编程订阅用满一个月，同样的请求走 API 得花 **35–50 倍的月费**。按 [ModelDial 12 月 12 日的估算][dial]，只用标准速度的 GPT-6.3 Astra，Pro 100 和 Pro 200 都落在这个范围内，Plus 则是 21.4 倍。
+
+我们把每周用满时的月均 token 数称为「月峰值」。各类 token 分别按对应模型的 API 单价计费，加总后除以官方美元月费，就得到峰值倍率。
+
+| 套餐    | 月费（美元） | 月峰值 token | 同等用量的 API 费用（美元/月） | 峰值倍率 |
+| ------- | -----------: | -----------: | -----------------------------: | -------: |
+| Plus    |           20 |      5.43 亿 |                         428.13 |  21.4 倍 |
+| Pro 100 |          100 |     55.03 亿 |                       4,336.72 |  43.4 倍 |
+| Pro 200 |          200 |    110.07 亿 |                       8,673.44 |  43.4 倍 |
+| Pro 500 |          500 |    264.25 亿 |                      20,822.85 |  41.6 倍 |
+
+ModelDial 只在一个 Plus 账号上实测了 23% 的周额度，再按历史比例推算各档 Pro。它假设 **Pro 100 的用量恰好是 Pro 200 的一半**，所以两档算出来都是 43.4 倍。
+
+如果每月刚好用满 Plus，把同一批请求搬到 Pro 100，实际倍率就从 21.4 倍降到 4.3 倍。要追平用满 Plus 的倍率，每月的请求按 API 标价得值 2,140.65 美元，约占 Pro 100 估算容量的 **49%**。
+
+<details>
+<summary>查看计算方法和公开样本</summary>
+
+截至 2026 年 12 月 15 日，[OpenAI][plans] 没有公布各档固定的月 token 上限。我们只算订阅内的 Codex 用量，不含另购的 credits、额外重置和 [Pro 的独立 API 赠额][credits]。
+
+```text
+月峰值 token 数 = 满额周用量 × 52 ÷ 12
+月 API 等效价值 = Σ（每类月峰值 token 数 ÷ 1,000,000 × 对应模型的每百万 token 单价）
+峰值倍率 = 月 API 等效价值 ÷ 订阅月费
+```
+
+上表假设缓存读取占 97%，普通输入占 2.5%，输出占 0.5%。按 [API 单价][api]加权，GPT-6.3 Astra 每百万 token 折合 `0.97 × 0.40 + 0.025 × 8 + 0.005 × 40 = 0.788` 美元。表中的 token 数由 ModelDial 的月度 API 估值倒推。
+
+同样的配比，GPT-6.2 Sol 每百万 token 只要 0.197 美元。ModelDial 估算，Pro 100 全用 Sol 能跑 117.64 亿个 token，超过 Astra 的两倍，折合 API 费用却只有 2,317.60 美元，约为月费的 23.2 倍。
+
+为什么 Pro 200 跑 GPT-6.3 Astra，表里是 43.4 倍，图里却是 52.4 倍？ModelDial 固定了 token 配比，SemiAnalysis 则[分项测量额度消耗，再按选定的 agent 任务组合][method]。不同用户的记录差异更大：
+
+| 套餐    | 公开样本                                                                              | 满额倍率 |
+| ------- | ------------------------------------------------------------------------------------- | -------: |
+| Pro 100 | [10nx][tennx] 重置前：18.2 亿个 token，消耗 92% 周额度，折合 1,278.72 美元            |  60.2 倍 |
+| Pro 100 | 同一账号重置后：约 7.5 亿个 token，消耗 41% 周额度，折合 527.97 美元                  |  55.8 倍 |
+| Pro 200 | [长输入、极短输出测试][pro-log]：周额度每消耗 1 个百分点，折合 137 万个普通输入 token |  23.7 倍 |
+
+10nx 第一段按原文的四周算是 55.6 倍，按每月 `52 ÷ 12` 周换算才是 60.2 倍。最后一行只观测了 4 个完整百分点。任务和采样长度都不同，不能据此判断 Pro 100 比 Pro 200 更划算。
+
+</details>
+
+## 本地实测：Pro 100 跑了 2,549 万个 token，周额度还剩 98%
+
+12 月 15 日 14:53 到 17:55（北京时间），我们用 GPT-6.3 Astra 写这篇文章，也处理了几项其他任务。[AgentsView][agentsview] 在 5 个 OpenCode 会话里记录了 242 条用量明细，包括两次上下文压缩。
+
+我们的 Pro 100 账号在 [ChatGPT 和 Codex 之间共享额度][shared]。从周额度重置到 17:55，我们没有用 ChatGPT 聊天。[用量页][usage]显示周额度还剩 98%，**已用的 2% 全部来自这 5 个 OpenCode 会话**。
+
+| 类型           | 本地 token 数 | 本地占比 | ModelDial 假设 |
+| -------------- | ------------: | -------: | -------------: |
+| 缓存读取       |    24,615,733 |   96.56% |            97% |
+| 普通输入       |       736,133 |    2.89% |           2.5% |
+| 输出（含推理） |       140,379 |    0.55% |           0.5% |
+| 合计           |    25,492,245 |     100% |           100% |
+
+按 [API 标价][api]，这批请求折合 **21.35 美元**。我们的普通输入和输出占比略高，平均每百万 token 要 0.838 美元，比 ModelDial 估算的 0.788 美元贵约 6%。
+
+按面板显示的 2% 折算，每 1 个百分点约对应 1,275 万个 token。按同样的配比每周用满，月均约 55.23 亿个 token，和 ModelDial 估算的 55.03 亿很接近。
+
+```text
+月 API 等效价值 ≈ 21.35 ÷ 2% × (52 ÷ 12) ≈ 4,626 美元
+峰值倍率 ≈ 4,626 ÷ 100 ≈ 46.3 倍
+```
+
+**46.3 倍**落在我们 10 月猜的 35–50 倍之间。不过，面板只显示整数百分比。17:46 到 17:55，AgentsView 又记录了约 332 万个 token，面板两次都显示剩余 98%。
+
+## 试一个月，怎么判断要不要续？
+
+要知道自己实际用出了多少倍，得等一个账期结束，把当期请求的 API 等效价值除以实付月费。
+
+判断要不要续费，还有个更简单的办法。挑几个本来就要处理的 issue，让 Codex 定位问题、改代码、补测试。月底用实付月费除以通过验收的任务数，看看平均每个任务花了多少钱。再翻一下用量记录：有几次因为额度不足停在半路？
+
+如果 Plus 已经能让你做完手头的事，**就没必要为了更高的峰值倍率升级**。
+
+## 订阅入口与售后
+
+我们自己运营的 [isomoes card][store] 提供 ChatGPT 单月订阅。想试试这次提额，可以从 **[Plus（138 元）][buy-plus]** 开始；经常被 5 小时限额打断，可以选 **[Pro 100（804 元）][buy-pro]**。
+
+站内还有 [Go（48 元）][buy-go]，适合日常聊天和文件处理。Go 不在这次 GPT-6.3 Astra 提额范围内。
+
+以上是 12 月 15 日的站内单月价，最新价格和账号要求见各商品页。
+
+**售后服务 QQ 群：589669897**
+
+[go]: /zh/blog/tools/ai-coding-plan-price-ratio
+[semi]: https://x.com/SemiAnalysis_/status/2132309660434571639
+[semi-tiers]: https://x.com/SemiAnalysis_/status/2128294230418153778
+[plans]: https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual#included-usage
+[dial]: https://modeldial.com/subscriptions/codex
+[api]: https://developers.openai.com/api/docs/pricing
+[tennx]: https://10nx.app/blog/what-my-100-codex-plan-covered/
+[pro-log]: https://github.com/openai/codex/issues/67942
+[method]: https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x
+[launch]: https://openai.com/index/introducing-gpt-6-3-astra/
+[permanent]: https://x.com/thsottiaux/status/2131981965352116608
+[included]: https://help.openai.com/en/articles/20001354-choosing-a-model-in-chatgpt
+[launch-reset]: https://x.com/thsottiaux/status/2131602423676641488
+[weekly]: https://x.com/thsottiaux/status/2132177882277662828
+[pro]: https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers
+[credits]: https://developers.openai.com/api/docs/guides/chatgpt-api-credits
+[agentsview]: https://github.com/kenn-io/agentsview
+[usage]: https://chatgpt.com/#settings/Usage
+[shared]: https://help.openai.com/en/articles/20001733-bringing-chat-and-work-together-in-chatgpt
+[store]: https://card.isomoes.site/
+[buy-plus]: https://card.isomoes.site/products/supplier-1-6b86b273ff34fce1-2
+[buy-pro]: https://card.isomoes.site/products/supplier-1-d4735e3a265e16ee
+[buy-go]: https://card.isomoes.site/products/supplier-1-4b227777d4dd1fc6-1

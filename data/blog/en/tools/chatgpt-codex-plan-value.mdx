@@ -1,0 +1,161 @@
+---
+title: 'GPT-6.3 Astra Triples Weekly Usage. Is ChatGPT Plus Worth Another Try?'
+date: '2026-12-15'
+tags: ['chatgpt', 'codex', 'pricing', 'token', 'ai-agent']
+draft: true
+summary: 'GPT-6.3 Astra gives Codex users about three times the weekly usage of its predecessor. The five-hour limit on Plus stays the same. We compare the $20, $100 and $200 plans and check our own Pro 100 meter: 98% left after 25.49 million tokens.'
+locale: en
+translationKey: tools-chatgpt-codex-plan-value
+---
+
+<BilibiliVideo bvid="BV1n8UKzoEhp" />
+
+[Watch the video on Bilibili](https://www.bilibili.com/video/BV1n8UKzoEhp/)
+
+If you used to hit your weekly Astra limit in Codex halfway through the week, **we'd give ChatGPT Plus another month**.
+
+[OpenAI released GPT-6.3 Astra on December 11][launch]. For the same \$20 a month at Standard speed, Codex now gives you **about three times as much weekly usage on GPT-6.3 Astra as on GPT-6.2 Astra**. The [five-hour limit on Plus hasn't changed][weekly].
+
+<TOCInline fromHeading={1} toHeading={2} toc={props.toc} />
+
+---
+
+## Was the 3× increase a launch promotion?
+
+OpenAI [reset the allowance at launch][launch-reset]. That was a one-time event. **The increase in weekly usage is permanent for GPT-6.3 Astra**, as OpenAI's Thibault Sottiaux [confirmed on December 13][permanent]:
+
+> The 3X is permanent on GPT-6.3 Astra.
+
+[OpenAI's Help Center][included] lists Plus, Pro and Business seats that include Work and Codex. Overall plan limits stayed the same. The new Astra makes the same weekly allowance go further.
+
+The chart on the right compares the two generations of Astra on Pro 200. API prices stayed the same, yet SemiAnalysis estimates that the API value of a full month rose from \$3,538 on GPT-6.2 Astra to \$10,474 on GPT-6.3 Astra, a factor of **2.96**.
+
+[<Image
+  src="/static/images/semianalysis-codex-plans-and-models-2026-12.webp"
+  alt="SemiAnalysis estimates. Left: GPT-6.2 Sol delivers 9.3× on Plus, 21.8× on Pro 100 and 22.4× on both Pro 200 and Pro 500. Right: Pro 200 delivers 17.7× on GPT-6.2 Astra and 52.4× on GPT-6.3 Astra."
+  width={2196}
+  height={1350}
+  className="h-auto w-full cursor-zoom-in"
+/>](/static/images/semianalysis-codex-plans-and-models-2026-12.webp)
+
+_Source: SemiAnalysis's [December 3 comparison][semi-tiers] (left) and [December 14 video][semi] (right). ChatGPT is in green. Click to enlarge._
+
+## Should you pick Plus, Pro 100 or Pro 200?
+
+**Plus (\$20/month).** This is where we'd start if you're new to Codex. Already on Plus? Switch to GPT-6.3 Astra for a typical week of coding and see how much of your allowance is left.
+
+**Pro 100 (\$100/month).** Consider this tier if you still run out of weekly usage on Plus or the five-hour limit often interrupts a coding session. [All three Pro tiers][pro] currently have only a weekly limit on the shared allowance.
+
+**Pro 200 (\$200/month).** We'd move up to this tier only if we regularly hit the weekly limit on Pro 100 even with the new Astra.
+
+Does Pro 200 buy more usage per dollar than Pro 100? The green line on the left gives one example. For GPT-6.2 Sol, SemiAnalysis estimates that a full month of usage is worth 9.3× the fee on Plus, 21.8× on Pro 100 and 22.4× on Pro 200. Doubling the fee from Pro 100 to Pro 200 buys only 2.8% more usage per dollar.
+
+## What would a full month of Astra cost through the API?
+
+When we [tried OpenCode Go][go] in October, we guessed that using a GPT coding subscription to its limit would cost **35–50 times the monthly fee** at API prices. [ModelDial's December 12 estimates][dial] for GPT-6.3 Astra at Standard speed put Pro 100 and Pro 200 in that range. Plus comes in at 21.4×.
+
+Our monthly peak is the average token count if we use the full allowance every week. We price each token type at the model's API rate, add up the costs and divide by the plan's US list price to get the peak multiple.
+
+| Plan    | Monthly fee (USD) | Full month, million tokens | API equivalent (USD/month) | Peak multiple |
+| ------- | ----------------: | -------------------------: | -------------------------: | ------------: |
+| Plus    |                20 |                     543.31 |                     428.13 |         21.4× |
+| Pro 100 |               100 |                   5,503.45 |                   4,336.72 |         43.4× |
+| Pro 200 |               200 |                  11,006.90 |                   8,673.44 |         43.4× |
+| Pro 500 |               500 |                  26,424.94 |                  20,822.85 |         41.6× |
+
+ModelDial measured just 23% of one Plus account's weekly allowance and projected the Pro tiers using earlier ratios. It assumed **Pro 100 had half the capacity of Pro 200**. That's why both come out to 43.4×.
+
+Suppose we use our entire Plus allowance each month. Running those same requests on Pro 100 drops our actual multiple from 21.4× to 4.3×. To match a fully used Plus plan, we'd need \$2,140.65 in monthly API value, about **49%** of Pro 100's estimated capacity.
+
+<details>
+<summary>Calculations and public usage samples</summary>
+
+As of December 15, 2026, [OpenAI][plans] publishes no fixed monthly token count by plan. We count only included Codex usage, excluding purchased credits, extra resets and [separate Pro API credits][credits].
+
+```text
+Peak monthly tokens = full weekly usage × 52 ÷ 12
+Monthly API value = Σ (peak monthly tokens ÷ 1,000,000 × rate per million for that model and token type)
+Peak multiple = monthly API value ÷ monthly fee
+```
+
+The table assumes 97% cache reads, 2.5% uncached input and 0.5% output. At [API rates][api], a million GPT-6.3 Astra tokens cost `0.97 × 0.40 + 0.025 × 8 + 0.005 × 40 = $0.788`. We divided ModelDial's monthly API estimates by that rate to get the token counts.
+
+With the same mix, a million GPT-6.2 Sol tokens cost \$0.197. ModelDial estimates that Pro 100 buys 11.76 billion Sol tokens, more than twice as many as on Astra. At API prices, that's only \$2,317.60, or 23.2×.
+
+Why does Pro 200 on GPT-6.3 Astra come out to 43.4× in the table and 52.4× in the chart? ModelDial assumes a fixed token mix. SemiAnalysis [measures how each token type draws on the allowance][method], then combines the results for a chosen agent workload. Individual usage records vary even more:
+
+| Plan    | Public sample                                                                                                                     | Peak multiple |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------: |
+| Pro 100 | [10nx][tennx] before reset: 1.82 billion tokens, 92% of the weekly allowance, worth \$1,278.72                                    |         60.2× |
+| Pro 100 | Same account after reset: about 750 million tokens, 41% of the weekly allowance, worth \$527.97                                   |         55.8× |
+| Pro 200 | [Long inputs and very short outputs][pro-log]: each percentage point of weekly usage was worth 1.37 million uncached input tokens |         23.7× |
+
+The first 10nx sample gives 55.6× over four weeks, or 60.2× at `52 ÷ 12` weeks per month. The last row extrapolates just four full percentage points. The workloads and sample sizes differ too much to conclude that Pro 100 offers better value than Pro 200.
+
+</details>
+
+## Our Pro 100 test: 98% left after 25.49 million tokens
+
+On December 15, from 14:53 to 17:55 Beijing time, we used GPT-6.3 Astra to work on this post and a few other tasks. [AgentsView][agentsview] logged 242 usage records across five OpenCode sessions, including two context compactions.
+
+Our Pro 100 account [shares an allowance across ChatGPT and Codex][shared]. We hadn't sent any messages in ChatGPT since the weekly reset. At 17:55, the [usage dashboard][usage] showed 98% left. **Those five OpenCode sessions accounted for the entire 2%.**
+
+| Token type                   | Our token count | Our share | ModelDial assumption |
+| ---------------------------- | --------------: | --------: | -------------------: |
+| Cache reads                  |      24,615,733 |    96.56% |                  97% |
+| Uncached input               |         736,133 |     2.89% |                 2.5% |
+| Output (including reasoning) |         140,379 |     0.55% |                 0.5% |
+| Total                        |      25,492,245 |      100% |                 100% |
+
+At [API list prices][api], those requests would have cost **\$21.35**. Our mix had slightly more uncached input and output, bringing the cost per million tokens to \$0.838, about 6% above ModelDial's \$0.788.
+
+The dashboard's 2% figure works out to about 12.75 million tokens per percentage point. Using the full allowance every week with the same mix would give us about 5.52 billion tokens per month, close to ModelDial's 5.50 billion.
+
+```text
+Monthly API value ≈ 21.35 ÷ 2% × (52 ÷ 12) ≈ $4,626
+Peak multiple ≈ 4,626 ÷ 100 ≈ 46.3×
+```
+
+**46.3×** falls within our October guess of 35–50×. But the dashboard only shows whole percentages. AgentsView logged another 3.32 million tokens between 17:46 and 17:55, yet the dashboard showed 98% left at both readings.
+
+## After a month, how do you decide whether to renew?
+
+To get our actual multiple, we'll divide the API value of the requests we log over a complete billing cycle by the fee we paid.
+
+There's a simpler way to decide whether to renew. Pick a few issues already on your list. Have Codex track down bugs, fix them and write tests. At the end of the month, divide what you paid by the number of tasks that passed review. Then check your usage history: how often did you have to stop and wait for a reset?
+
+If Plus lets you finish the work you planned, **there's little reason to upgrade just for a higher peak multiple**.
+
+## Subscriptions and support
+
+We offer one-month ChatGPT subscriptions through our own store, [isomoes card][store]. To try the higher weekly allowance, start with **[Plus (¥138)][buy-plus]**. If the five-hour limit often interrupts your work, consider **[Pro 100 (¥804)][buy-pro]**.
+
+We also offer [Go (¥48)][buy-go] for everyday chat and file uploads. The GPT-6.3 Astra increase doesn't apply to Go.
+
+These are our December 15 prices in Chinese yuan for one month. Each product page lists the current price and account requirements.
+
+**After-sales support on QQ: group 589669897**
+
+[go]: /blog/tools/ai-coding-plan-price-ratio
+[semi]: https://x.com/SemiAnalysis_/status/2132309660434571639
+[semi-tiers]: https://x.com/SemiAnalysis_/status/2128294230418153778
+[plans]: https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual#included-usage
+[dial]: https://modeldial.com/en/subscriptions/codex
+[api]: https://developers.openai.com/api/docs/pricing
+[tennx]: https://10nx.app/blog/what-my-100-codex-plan-covered/
+[pro-log]: https://github.com/openai/codex/issues/67942
+[method]: https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x
+[launch]: https://openai.com/index/introducing-gpt-6-3-astra/
+[permanent]: https://x.com/thsottiaux/status/2131981965352116608
+[included]: https://help.openai.com/en/articles/20001354-choosing-a-model-in-chatgpt
+[launch-reset]: https://x.com/thsottiaux/status/2131602423676641488
+[weekly]: https://x.com/thsottiaux/status/2132177882277662828
+[pro]: https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers
+[credits]: https://developers.openai.com/api/docs/guides/chatgpt-api-credits
+[agentsview]: https://github.com/kenn-io/agentsview
+[usage]: https://chatgpt.com/#settings/Usage
+[shared]: https://help.openai.com/en/articles/20001733-bringing-chat-and-work-together-in-chatgpt
+[store]: https://card.isomoes.site/
+[buy-plus]: https://card.isomoes.site/products/supplier-1-6b86b273ff34fce1-2
+[buy-pro]: https://card.isomoes.site/products/supplier-1-d4735e3a265e16ee
+[buy-go]: https://card.isomoes.site/products/supplier-1-4b227777d4dd1fc6-1
